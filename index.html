@@ -72,7 +72,7 @@
     .match-score { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #ecfdf5; color: #047857; }
 
     @media (max-width: 768px) {
-      body { padding-bottom: 66px; }
+      body { padding-bottom: 72px; }
       .topbar { padding: 8px 10px; gap: 6px; }
       .brand { font-size: 14px; }
       .logo { width: 26px; height: 26px; font-size: 13px; }
@@ -86,34 +86,43 @@
         left: 0;
         right: 0;
         width: 100%;
-        flex-direction: row;
-        overflow-x: auto;
+        display: grid !important;
+        grid-template-columns: repeat(6, 1fr);
+        overflow-x: hidden;
         border-right: none;
         border-top: 1px solid #cbd5e1;
-        padding: 6px 4px;
-        gap: 4px;
+        padding: 4px 2px;
+        gap: 2px;
         z-index: 40;
-        box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.08);
+        box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.1);
       }
       .nav-btn {
-        flex: 1 0 auto;
-        min-width: 68px;
+        width: 100%;
+        min-width: 0;
         flex-direction: column;
         justify-content: center;
         align-items: center;
         text-align: center;
-        padding: 6px 6px;
-        font-size: 10px;
-        line-height: 1.2;
-        gap: 2px;
+        padding: 6px 2px;
+        font-size: 9px;
+        line-height: 1.15;
+        border-radius: 6px;
         position: relative;
+        overflow: hidden;
+      }
+      .nav-btn span:first-child {
+        display: block;
+        width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .nav-pill {
         position: absolute;
-        top: 2px;
-        right: 6px;
-        font-size: 9px;
-        padding: 0 5px;
+        top: 1px;
+        right: 2px;
+        font-size: 8px;
+        padding: 0 4px;
       }
       .status { display: none; }
       .content { padding: 12px 10px; }
@@ -125,6 +134,15 @@
       .filter-bar { flex-direction: column; align-items: stretch; }
       .filter-bar select, .filter-bar input, .filter-bar button { width: 100% !important; }
       .modal-card { padding: 14px; max-height: 88vh; }
+    }
+
+    @media (max-width: 768px) {
+      .nav-label-full { display: none !important; }
+      .nav-label-mob { display: block !important; }
+    }
+    @media (min-width: 769px) {
+      .nav-label-full { display: block !important; }
+      .nav-label-mob { display: none !important; }
     }
   </style>
   <link rel='manifest' href='./manifest.json' />
@@ -189,12 +207,12 @@
 
   <div class='layout'>
     <aside class='sidebar'>
-      <button type='button' data-tab='dashboard' class='nav-btn active'><span>Ringkasan & Komisi</span></button>
-      <button type='button' data-tab='deals' class='nav-btn'><span>Pipeline Transaksi</span></button>
-      <button type='button' data-tab='properties' class='nav-btn'><span>Inventaris Property</span></button>
-      <button type='button' data-tab='buyers' class='nav-btn'><span>Leads</span><span id='fuNavBadge' class='nav-pill hidden'>0</span></button>
-      <button type='button' data-tab='owners' class='nav-btn'><span>Pemilik Property</span></button>
-      <button type='button' data-tab='settings' class='nav-btn'><span>Setting Field (Admin)</span></button>
+      <button type='button' data-tab='dashboard' class='nav-btn active'><span class='nav-label-full'>Ringkasan & Komisi</span><span class='nav-label-mob hidden'>Ringkasan</span></button>
+      <button type='button' data-tab='deals' class='nav-btn'><span class='nav-label-full'>Pipeline Transaksi</span><span class='nav-label-mob hidden'>Pipeline</span></button>
+      <button type='button' data-tab='properties' class='nav-btn'><span class='nav-label-full'>Inventaris Property</span><span class='nav-label-mob hidden'>Property</span></button>
+      <button type='button' data-tab='buyers' class='nav-btn'><span class='nav-label-full'>Leads</span><span class='nav-label-mob hidden'>Leads</span><span id='fuNavBadge' class='nav-pill hidden'>0</span></button>
+      <button type='button' data-tab='owners' class='nav-btn'><span class='nav-label-full'>Pemilik Property</span><span class='nav-label-mob hidden'>Pemilik</span></button>
+      <button type='button' data-tab='settings' class='nav-btn'><span class='nav-label-full'>Setting Field (Admin)</span><span class='nav-label-mob hidden'>Setting</span></button>
       <div id='appStatus' class='status'>
         <strong id='appStatusTitle'>MalangJualRumah Aktif</strong>
         <div id='appStatusDesc'>Siap digunakan.</div>
