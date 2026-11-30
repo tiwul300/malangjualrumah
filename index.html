@@ -3,7 +3,7 @@
 <head>
   <meta charset='UTF-8' />
   <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-  <title>MalangJualRumah CRM v4</title>
+  <title>MalangJualRumah CRM v6</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: Arial, sans-serif; background: #f8fafc; color: #0f172a; }
@@ -315,6 +315,13 @@
             <option>Baru</option><option>Dihubungi</option><option>Survei</option>
             <option>Negosiasi</option><option>Deal</option><option>No Respon</option><option>Batal</option>
           </select>
+          <select id='fLeadMatch'>
+            <option value=''>Semua Kecocokan Unit</option>
+            <option>Menunggu Listing Cocok</option>
+            <option>Sudah Ada Unit Cocok</option>
+            <option>Siap Survei</option>
+            <option>Perlu Revisi Budget/Area</option>
+          </select>
           <select id='fLeadType'>
             <option value=''>Semua Tipe Dicari</option>
             <option>Rumah</option><option>Ruko</option><option>Tanah</option>
@@ -484,6 +491,7 @@
           { key: 'nextTask', label: 'Task / Rencana FU Berikutnya', type: 'text', required: false, system: true },
           { key: 'followUpDate', label: 'Tanggal Task / FU Berikutnya', type: 'date', required: false, system: true },
           { key: 'status', label: 'Status', type: 'select', options: ['Baru', 'Dihubungi', 'Survei', 'Negosiasi', 'Deal', 'No Respon', 'Batal'], required: true, system: true },
+          { key: 'matchStatus', label: 'Status Kecocokan Unit', type: 'select', options: ['Menunggu Listing Cocok', 'Sudah Ada Unit Cocok', 'Siap Survei', 'Perlu Revisi Budget/Area'], required: false, system: true },
           { key: 'budget', label: 'Budget (Rp)', type: 'price', required: false, system: true },
           { key: 'need', label: 'Kriteria', type: 'textarea', required: false, system: true }
         ],
@@ -521,8 +529,8 @@
           { id: 'o2', name: 'Ibu Ratna Kusuma', phone: '6281234567802', leadSource: 'Teman', status: 'Jual', role: 'Kuasa Jual', urgency: 'Harga Pasar', commission: 2.5, contract: 'Open Listing', notes: 'Konfirmasi H-1.' }
         ],
         buyers: [
-          { id: 'b1', name: 'Budi Santoso', phone: '6281298765401', leadSource: 'Rumah123', propertyType: 'Rumah', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-24', lastFollowUpDate: '2026-11-28', nextTask: 'Konfirmasi jam survei lokasi Ijen', followUpDate: TODAY_STR, need: '3 KT area Kota Malang dekat Ijen atau Klojen', budget: 1500000000, status: 'Survei' },
-          { id: 'b2', name: 'Clara Natalia', phone: '6281298765402', leadSource: 'Instagram', propertyType: 'Ruko', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-25', lastFollowUpDate: '2026-11-25', nextTask: 'Kirim rincian simulasi & penawaran harga', followUpDate: '2026-11-26', need: 'Ruko 2 lantai parkir luas area Suhat', budget: 2400000000, status: 'Negosiasi' }
+          { id: 'b1', name: 'Budi Santoso', phone: '6281298765401', leadSource: 'Rumah123', propertyType: 'Rumah', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-24', lastFollowUpDate: '2026-11-28', nextTask: 'Konfirmasi jam survei lokasi Ijen', followUpDate: TODAY_STR, need: '3 KT area Kota Malang dekat Ijen atau Klojen', budget: 1500000000, status: 'Survei', matchStatus: 'Siap Survei' },
+          { id: 'b2', name: 'Clara Natalia', phone: '6281298765402', leadSource: 'Instagram', propertyType: 'Ruko', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-25', lastFollowUpDate: '2026-11-25', nextTask: 'Kirim rincian simulasi & penawaran harga', followUpDate: '2026-11-26', need: 'Ruko 2 lantai parkir luas area Suhat', budget: 2400000000, status: 'Negosiasi', matchStatus: 'Sudah Ada Unit Cocok' }
         ],
         properties: [
           { id: 'p1', title: 'Rumah Minimalis Ijen', province: 'Jawa Timur', city: 'Kota Malang', district: 'Klojen', address: 'Jl. Ijen Blok A-12', type: 'Rumah', propertyStatus: 'Jual', availability: 'Tersedia', certificate: 'SHM', certificateStatus: 'On Hand', price: 1450000000, specs: 'LT 120 / LB 95, 3 KT, 2 KM', ownerId: 'o1' },
@@ -879,6 +887,7 @@
         // Leads Table + Filter
         var fLeadFu = document.getElementById('fLeadFu').value;
         var fLeadStatus = document.getElementById('fLeadStatus').value;
+        var fLeadMatch = document.getElementById('fLeadMatch').value;
         var fLeadType = document.getElementById('fLeadType').value;
 
         var buyerCustom = getCustomFields('buyer');
@@ -895,6 +904,7 @@
         var filteredBuyers = db.buyers.filter(function (b) {
           if (q && JSON.stringify(b).toLowerCase().indexOf(q) === -1) return false;
           if (fLeadStatus && b.status !== fLeadStatus) return false;
+          if (fLeadMatch && (b.matchStatus || '') !== fLeadMatch) return false;
           if (fLeadType && b.propertyType !== fLeadType) return false;
           if (fLeadFu) {
             var code = getFollowUpBadge(b).code;
@@ -926,7 +936,9 @@
               "<div>Jadwal: <b>" + esc(b.followUpDate || '-') + '</b></div>' +
               fuBadge.html +
             '</td>' +
-            '<td>' + esc(b.status || 'Baru') + '</td>' +
+            '<td><div><b>' + esc(b.status || 'Baru') + '</b></div>' +
+              (b.matchStatus ? "<span class='tag " + (b.matchStatus === 'Menunggu Listing Cocok' ? 'tag-amber' : (b.matchStatus === 'Siap Survei' ? 'tag-green' : 'tag-blue')) + "'>" + esc(b.matchStatus) + '</span>' : '') +
+            '</td>' +
             customCells +
             "<td><div class='act-group'>" +
               "<button type='button' class='btn-sm btn-edit' data-done-fu='" + b.id + "'>Selesai FU</button>" +
@@ -1579,6 +1591,23 @@
 
           bg.classList.add('hidden');
           saveDb();
+
+          if (type === 'property' && !editId && (payload.availability || 'Tersedia') === 'Tersedia') {
+            var targetSeek = (payload.propertyStatus || 'Jual') === 'Sewa' ? 'Sewa' : 'Beli';
+            var matchedLeads = db.buyers.filter(function (b) {
+              if (['Deal', 'Batal'].indexOf(b.status) !== -1) return false;
+              if (b.propertyType !== payload.type) return false;
+              if ((b.seekMode || 'Beli') !== targetSeek) return false;
+              var budget = Number(b.budget || 0);
+              if (budget > 0 && Number(payload.price) > budget * 1.15) return false;
+              return true;
+            });
+            if (matchedLeads.length > 0) {
+              if (window.confirm('Unit baru "' + payload.title + '" cocok dengan ' + matchedLeads.length + ' leads aktif (termasuk yang menunggu listing cocok). Lihat daftar leads sekarang?')) {
+                openMatchPropModal(payload.id);
+              }
+            }
+          }
         };
 
         bg.classList.remove('hidden');
@@ -1675,6 +1704,13 @@
         bg.classList.remove('hidden');
       }
 
+      function addDaysStr(days) {
+        var d = new Date(Date.now() + days * 86400000);
+        return d.getFullYear() + '-' +
+          String(d.getMonth() + 1).padStart(2, '0') + '-' +
+          String(d.getDate()).padStart(2, '0');
+      }
+
       function openDoneFuModal(buyerId) {
         var b = db.buyers.find(function (x) { return x.id === buyerId; });
         if (!b) return;
@@ -1683,32 +1719,83 @@
         var wrap = document.getElementById('modalBodyWrap');
         t.textContent = 'Catat Hasil FU & Task Berikutnya - ' + b.name;
 
-        var next3Days = new Date(Date.now() + 3 * 86400000);
-        var defaultNextDate = next3Days.getFullYear() + '-' +
-          String(next3Days.getMonth() + 1).padStart(2, '0') + '-' +
-          String(next3Days.getDate()).padStart(2, '0');
+        var defaultDays = (b.status === 'Survei') ? 1 : (b.matchStatus === 'Menunggu Listing Cocok' ? 7 : 3);
+        var defaultNextDate = addDaysStr(defaultDays);
 
         wrap.innerHTML =
           "<form id='doneFuForm'>" +
-            "<div class='field'><label>Tanggal FU Dilakukan</label>" +
-              "<input name='lastFollowUpDate' type='date' required value='" + esc(TODAY_STR) + "' /></div>" +
-            "<div class='field'><label>Status Leads</label>" +
-              "<select name='status'>" + opts(['Baru', 'Dihubungi', 'Survei', 'Negosiasi', 'Deal', 'No Respon', 'Batal'], b.status || 'Dihubungi') + '</select></div>' +
+            "<div style='background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;margin-bottom:10px;'>" +
+              "<div style='font-size:11px;font-weight:700;color:#475569;margin-bottom:6px;'>Template Cepat Skenario FU:</div>" +
+              "<div class='act-group'>" +
+                "<button type='button' class='btn-sm btn-match' id='tplSurveyBtn'>Jadwalkan Survei (+1 Hari)</button>" +
+                "<button type='button' class='btn-sm btn-edit' id='tplWaitUnitBtn'>Belum Ada Unit Cocok (+7 Hari)</button>" +
+                "<button type='button' class='btn-sm' id='tplFollowUpBtn'>FU Lanjutan (+3 Hari)</button>" +
+              '</div>' +
+            '</div>' +
+            "<div class='row2'>" +
+              "<div class='field'><label>Tanggal FU Dilakukan</label>" +
+                "<input name='lastFollowUpDate' type='date' required value='" + esc(TODAY_STR) + "' /></div>" +
+              "<div class='field'><label>Status Leads</label>" +
+                "<select name='status'>" + opts(['Baru', 'Dihubungi', 'Survei', 'Negosiasi', 'Deal', 'No Respon', 'Batal'], b.status || 'Dihubungi') + '</select></div>' +
+            '</div>' +
+            "<div class='field'><label>Status Kecocokan Unit</label>" +
+              "<select name='matchStatus'>" + opts(['Menunggu Listing Cocok', 'Sudah Ada Unit Cocok', 'Siap Survei', 'Perlu Revisi Budget/Area'], b.matchStatus || 'Menunggu Listing Cocok') + '</select></div>' +
             "<div class='field'><label>Task / Rencana Follow Up Berikutnya</label>" +
-              "<input name='nextTask' type='text' value='" + esc(b.nextTask || '') + "' placeholder='Contoh: Kirim rincian KPR / Konfirmasi survei' /></div>" +
+              "<input name='nextTask' type='text' value='" + esc(b.nextTask || '') + "' placeholder='Contoh: Kirim rincian KPR / Konfirmasi survei / Cari listing baru' /></div>" +
             "<div class='field'><label>Tanggal Target Task Berikutnya</label>" +
               "<input name='followUpDate' type='date' value='" + esc(defaultNextDate) + "' /></div>" +
             "<button type='submit' class='btn-primary' style='width:100%;'>Simpan &amp; Perbarui Jadwal</button>" +
           '</form>';
 
-        document.getElementById('doneFuForm').onsubmit = function (e) {
+        var formEl = document.getElementById('doneFuForm');
+        var statusSel = formEl.querySelector("[name='status']");
+        var matchSel = formEl.querySelector("[name='matchStatus']");
+        var taskInp = formEl.querySelector("[name='nextTask']");
+        var dateInp = formEl.querySelector("[name='followUpDate']");
+
+        statusSel.addEventListener('change', function () {
+          if (this.value === 'Survei') {
+            matchSel.value = 'Siap Survei';
+            dateInp.value = addDaysStr(1);
+          }
+        });
+
+        matchSel.addEventListener('change', function () {
+          if (this.value === 'Menunggu Listing Cocok') {
+            dateInp.value = addDaysStr(7);
+          } else if (this.value === 'Siap Survei') {
+            dateInp.value = addDaysStr(1);
+          }
+        });
+
+        document.getElementById('tplSurveyBtn').addEventListener('click', function () {
+          statusSel.value = 'Survei';
+          matchSel.value = 'Siap Survei';
+          taskInp.value = 'Konfirmasi jam & titik kumpul survei lokasi';
+          dateInp.value = addDaysStr(1);
+        });
+
+        document.getElementById('tplWaitUnitBtn').addEventListener('click', function () {
+          if (statusSel.value === 'Survei') statusSel.value = 'Dihubungi';
+          matchSel.value = 'Menunggu Listing Cocok';
+          taskInp.value = 'Cek listing baru sesuai kriteria (' + (b.propertyType || 'Properti') + ') & kabari update';
+          dateInp.value = addDaysStr(7);
+        });
+
+        document.getElementById('tplFollowUpBtn').addEventListener('click', function () {
+          if (statusSel.value === 'Baru') statusSel.value = 'Dihubungi';
+          taskInp.value = 'Follow up respon & ketertarikan unit';
+          dateInp.value = addDaysStr(3);
+        });
+
+        formEl.onsubmit = function (e) {
           e.preventDefault();
-          var f = e.target;
-          b.lastFollowUpDate = f.querySelector("[name='lastFollowUpDate']").value || TODAY_STR;
-          b.status = f.querySelector("[name='status']").value;
-          b.nextTask = f.querySelector("[name='nextTask']").value.trim();
-          b.followUpDate = f.querySelector("[name='followUpDate']").value;
-          addActivity('Follow up ' + b.name + ' selesai (' + b.lastFollowUpDate + ')' + (b.nextTask ? ' — Task: ' + b.nextTask : '') + '.');
+          b.lastFollowUpDate = formEl.querySelector("[name='lastFollowUpDate']").value || TODAY_STR;
+          b.status = statusSel.value;
+          b.matchStatus = matchSel.value;
+          b.nextTask = taskInp.value.trim();
+          b.followUpDate = dateInp.value;
+          addActivity('Follow up ' + b.name + ' selesai (' + b.lastFollowUpDate + ') — ' + b.matchStatus + (b.nextTask ? ' | Task: ' + b.nextTask : '') + '.');
           bg.classList.add('hidden');
           saveDb();
         };
@@ -1841,7 +1928,7 @@
       });
 
       // Filter listeners
-      ['fPropType', 'fPropStatus', 'fPropAvail', 'fPropCity', 'fLeadFu', 'fLeadStatus', 'fLeadType'].forEach(function (id) {
+      ['fPropType', 'fPropStatus', 'fPropAvail', 'fPropCity', 'fLeadFu', 'fLeadStatus', 'fLeadMatch', 'fLeadType'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.addEventListener('change', render);
       });
@@ -1863,6 +1950,7 @@
       document.getElementById('clearLeadFilter').addEventListener('click', function () {
         document.getElementById('fLeadFu').value = '';
         document.getElementById('fLeadStatus').value = '';
+        document.getElementById('fLeadMatch').value = '';
         document.getElementById('fLeadType').value = '';
         render();
       });
