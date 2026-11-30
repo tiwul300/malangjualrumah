@@ -581,10 +581,34 @@
             this.value = formatThousands(this.value);
           });
         }
+        var phoneInputs = container.querySelectorAll("input[name='phone']");
+        for (var j = 0; j < phoneInputs.length; j++) {
+          phoneInputs[j].setAttribute('inputmode', 'tel');
+          phoneInputs[j].setAttribute('placeholder', 'Contoh: 0812... atau +62812... (otomatis jadi 62812...)');
+          phoneInputs[j].addEventListener('blur', function () {
+            if (this.value.trim()) this.value = normalizeWaPhone(this.value);
+          });
+          phoneInputs[j].addEventListener('paste', function () {
+            var self = this;
+            setTimeout(function () {
+              if (self.value.trim()) self.value = normalizeWaPhone(self.value);
+            }, 10);
+          });
+        }
+      }
+
+      function normalizeWaPhone(phone) {
+        var num = String(phone || '').replace(/[^0-9]/g, '');
+        if (!num) return '';
+        if (num.indexOf('0062') === 0) num = '62' + num.slice(4);
+        else if (num.charAt(0) === '0') num = '62' + num.slice(1);
+        else if (num.charAt(0) === '8') num = '62' + num;
+        return num;
       }
 
       function waUrl(phone, text) {
-        var num = String(phone || '').replace(/[^0-9]/g, '');
+        var num = normalizeWaPhone(phone);
+        if (!num) return '#';
         return 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
       }
 
@@ -1186,7 +1210,7 @@
                 db.buyers.unshift({
                   id: id,
                   name: cols[0],
-                  phone: cols[1] || '',
+                  phone: normalizeWaPhone(cols[1] || ''),
                   leadSource: cols[2] || 'Instagram',
                   propertyType: cols[3] || 'Rumah',
                   seekMode: cols[4] || 'Beli',
@@ -1201,7 +1225,7 @@
                 db.owners.unshift({
                   id: id,
                   name: cols[0],
-                  phone: cols[1] || '',
+                  phone: normalizeWaPhone(cols[1] || ''),
                   leadSource: cols[2] || 'FSBO',
                   status: cols[3] || 'Jual',
                   role: cols[4] || 'Pemilik Langsung',
@@ -1520,6 +1544,8 @@
               payload[field.key] = parsePrice(el.value);
             } else if (field.type === 'number') {
               payload[field.key] = el.value !== '' ? Number(el.value) : 0;
+            } else if (field.key === 'phone') {
+              payload[field.key] = normalizeWaPhone(el.value);
             } else {
               payload[field.key] = el.value;
             }
