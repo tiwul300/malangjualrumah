@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang='id'>
+<head>
+  <meta charset='UTF-8' />
+  <meta name='viewport' content='width=device-width, initial-scale=1.0' />
+  <title>MalangJualRumah CRM v4</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f8fafc; color: #0f172a; }
+    .hidden { display: none !important; }
+    .topbar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
+    .logo { width: 32px; height: 32px; border-radius: 8px; background: #059669; color: #fff; display: flex; align-items: center; justify-content: center; }
+    .badge { font-size: 11px; background: #ecfdf5; color: #047857; padding: 2px 8px; border-radius: 99px; }
+    .search { flex: 1; max-width: 340px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f1f5f9; }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn { padding: 7px 11px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-weight: 600; font-size: 12px; cursor: pointer; }
+    .btn:hover { background: #f1f5f9; }
+    .btn-sm { padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-weight: 600; font-size: 11px; cursor: pointer; }
+    .btn-sm:hover { background: #f1f5f9; }
+    .btn-edit { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+    .btn-edit:hover { background: #dbeafe; }
+    .btn-del { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; }
+    .btn-del:hover { background: #fee2e2; }
+    .btn-match { border-color: #6ee7b7; background: #ecfdf5; color: #047857; }
+    .btn-match:hover { background: #d1fae5; }
+    .btn-primary { padding: 9px 14px; border-radius: 8px; border: none; background: #059669; color: #fff; font-weight: 600; cursor: pointer; }
+    .btn-primary:hover { background: #047857; }
+    .btn-wa { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #059669; color: #fff; text-decoration: none; font-size: 11px; font-weight: 600; }
+    .layout { display: flex; min-height: calc(100vh - 54px); }
+    .sidebar { width: 225px; background: #fff; border-right: 1px solid #e2e8f0; padding: 12px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+    .nav-btn { width: 100%; text-align: left; padding: 10px 12px; border: none; border-radius: 8px; background: transparent; color: #475569; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+    .nav-btn.active { background: #059669; color: #fff; }
+    .nav-pill { font-size: 11px; background: #ef4444; color: #fff; padding: 1px 6px; border-radius: 99px; font-weight: 700; }
+    .status { margin-top: auto; padding: 10px; border-radius: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 12px; }
+    .content { flex: 1; padding: 20px; max-width: 1280px; margin: 0 auto; width: 100%; }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .filter-bar { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 12px; background: #f8fafc; }
+    .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .grid5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; }
+    .prop-card { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; justify-content: space-between; }
+    .prop-card:hover { border-color: #059669; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); }
+    .col { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; min-height: 340px; }
+    .dcard { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-top: 8px; cursor: grab; }
+    .table-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; white-space: nowrap; }
+    .act-group { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
+    .modal-card { background: #fff; border-radius: 12px; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; padding: 18px; }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #334155; }
+    .field input, .field select, .field textarea { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-family: inherit; }
+    .field textarea { resize: vertical; line-height: 1.45; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .tag { display: inline-block; font-size: 11px; background: #f1f5f9; padding: 2px 7px; border-radius: 6px; margin-top: 4px; margin-right: 4px; }
+    .tag-green { background: #ecfdf5; color: #047857; font-weight: 700; }
+    .tag-blue { background: #eff6ff; color: #1d4ed8; font-weight: 700; }
+    .tag-red { background: #fef2f2; color: #b91c1c; font-weight: 700; }
+    .tag-amber { background: #fffbeb; color: #b45309; font-weight: 700; }
+    .tag-gray { background: #e2e8f0; color: #334155; font-weight: 700; }
+    .sys-pill { font-size: 10px; background: #e2e8f0; color: #475569; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+    .custom-pill { font-size: 10px; background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+    .comm-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 8px 10px; margin-top: 6px; font-size: 12px; color: #065f46; }
+    .match-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fff; }
+    .match-score { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #ecfdf5; color: #047857; }
+  </style>
+</head>
+<body>
+  <header class='topbar'>
+    <div class='brand'>
+      <div class='logo'>M</div>
+      <span>MalangJualRumah</span>
+      <span class='badge'>CRM</span>
+    </div>
+    <div class='search-wrap' style='position:relative;flex:1;max-width:380px;'>
+      <input id='searchInput' class='search' style='width:100%;max-width:none;padding-right:30px;' type='text' placeholder='Cari leads, pemilik, kota, atau properti...' autocomplete='off' />
+      <button id='clearSearchBtn' type='button' class='hidden' title='Hapus pencarian' style='position:absolute;right:8px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:#64748b;font-weight:700;cursor:pointer;font-size:14px;'>&times;</button>
+      <div id='globalSearchDrop' class='hidden' style='position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1px solid #cbd5e1;border-radius:10px;box-shadow:0 10px 25px rgba(15,23,42,0.14);max-height:420px;overflow-y:auto;z-index:60;padding:8px;'></div>
+    </div>
+    <div class='top-actions'>
+      <button id='importBtn' class='btn' type='button' style='border-color:#2563eb;color:#1d4ed8;background:#eff6ff;'>&#8679; Import Data</button>
+      <button id='exportBtn' class='btn' type='button'>&#8681; Backup JSON</button>
+      <button id='settingsBtn' class='btn' type='button' style='border-color:#059669;color:#047857;background:#ecfdf5;'>&#9881; Setting Field</button>
+      <button id='resetBtn' class='btn' type='button'>Reset Demo</button>
+    </div>
+  </header>
+
+  <div class='layout'>
+    <aside class='sidebar'>
+      <button type='button' data-tab='dashboard' class='nav-btn active'><span>Ringkasan & Komisi</span></button>
+      <button type='button' data-tab='deals' class='nav-btn'><span>Pipeline Transaksi</span></button>
+      <button type='button' data-tab='properties' class='nav-btn'><span>Inventaris Property</span></button>
+      <button type='button' data-tab='buyers' class='nav-btn'><span>Leads</span><span id='fuNavBadge' class='nav-pill hidden'>0</span></button>
+      <button type='button' data-tab='owners' class='nav-btn'><span>Pemilik Property</span></button>
+      <button type='button' data-tab='settings' class='nav-btn'><span>Setting Field (Admin)</span></button>
+      <div id='appStatus' class='status'>
+        <strong id='appStatusTitle'>MalangJualRumah Aktif</strong>
+        <div id='appStatusDesc'>Siap digunakan.</div>
+      </div>
+    </aside>
+
+    <main class='content'>
+      <!-- DASHBOARD -->
+      <section id='tab-dashboard' class='tab-panel'>
+        <div class='head'>
+          <div>
+            <h2 style='margin:0;'>Ringkasan Bisnis Properti</h2>
+            <p style='margin:4px 0 0;color:#64748b;font-size:13px;'>Pantau proyeksi komisi, jadwal follow up hari ini, dan unit butuh cepat.</p>
+          </div>
+          <button type='button' data-modal='deal' class='btn-primary'>+ Transaksi Baru</button>
+        </div>
+        <div id='kpiBox' class='grid4'></div>
+        <div class='grid3'>
+          <div class='card'>
+            <h3 style='margin:0 0 8px;'>Pengingat Follow Up Leads</h3>
+            <div id='fuDashBox'></div>
+          </div>
+          <div class='card'>
+            <h3 style='margin:0 0 8px;'>Listing Butuh Cepat (BU)</h3>
+            <div id='buBox'></div>
+          </div>
+          <div class='card'>
+            <h3 style='margin:0 0 8px;'>Aktivitas Terbaru</h3>
+            <div id='actBox'></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PIPELINE TRANSAKSI -->
+      <section id='tab-deals' class='tab-panel hidden'>
+        <div class='head'>
+          <div>
+            <h2 style='margin:0;'>Pipeline Transaksi</h2>
+            <p style='margin:4px 0 0;color:#64748b;font-size:13px;'>Geser kartu antar tahap atau klik Edit untuk atur skema komisi & co-broking.</p>
+          </div>
+          <button type='button' data-modal='deal' class='btn-primary'>+ Buat Transaksi</button>
+        </div>
+        <div id='kanbanBox' class='grid5'></div>
+      </section>
+
+      <!-- INVENTARIS PROPERTY -->
+      <section id='tab-properties' class='tab-panel hidden'>
+        <div class='head'>
+          <div>
+            <h2 style='margin:0;'>Inventaris Property</h2>
+            <p style='margin:4px 0 0;color:#64748b;font-size:13px;'>Filter unit cepat, cari leads yang cocok, atau klik kartu untuk edit.</p>
+          </div>
+          <button type='button' data-modal='property' class='btn-primary'>+ Tambah Property</button>
+        </div>
+        <div class='filter-bar'>
+          <strong style='font-size:12px;color:#334155;'>Filter Cepat:</strong>
+          <select id='fPropType'>
+            <option value=''>Semua Tipe</option>
+            <option>Rumah</option><option>Ruko</option><option>Tanah</option>
+            <option>Apartemen</option><option>Gudang</option><option>Hotel</option>
+          </select>
+          <select id='fPropStatus'>
+            <option value=''>Jual / Sewa</option>
+            <option>Jual</option><option>Sewa</option>
+          </select>
+          <select id='fPropAvail'>
+            <option value=''>Semua Ketersediaan</option>
+            <option value='Tersedia'>Tersedia</option>
+            <option value='Terjual / Tersewa'>Terjual / Tersewa</option>
+          </select>
+          <select id='fPropCity'>
+            <option value=''>Semua Kota/Kab</option>
+          </select>
+          <input id='fPropMaxPrice' type='text' inputmode='numeric' class='price-input' placeholder='Harga Maksimal (Rp)...' style='width:175px;' />
+          <button type='button' id='clearPropFilter' class='btn-sm'>Reset Filter</button>
+        </div>
+        <div id='propBox' class='grid3'></div>
+      </section>
+
+      <!-- LEADS -->
+      <section id='tab-buyers' class='tab-panel hidden'>
+        <div class='head'>
+          <div>
+            <h2 style='margin:0;'>Leads</h2>
+            <p style='margin:4px 0 0;color:#64748b;font-size:13px;'>Pantau jadwal follow up dan klik <b>Cocokkan Unit</b> untuk melihat properti sesuai kriteria leads.</p>
+          </div>
+          <button type='button' data-modal='buyer' class='btn-primary'>+ Tambah Leads</button>
+        </div>
+        <div class='filter-bar'>
+          <strong style='font-size:12px;color:#334155;'>Filter Leads:</strong>
+          <select id='fLeadFu'>
+            <option value=''>Semua Jadwal FU</option>
+            <option value='due'>Jatuh Tempo & Hari Ini</option>
+            <option value='overdue'>Terlambat FU</option>
+            <option value='today'>FU Hari Ini</option>
+            <option value='upcoming'>Jadwal Mendatang</option>
+          </select>
+          <select id='fLeadStatus'>
+            <option value=''>Semua Status</option>
+            <option>Baru</option><option>Dihubungi</option><option>Survei</option>
+            <option>Negosiasi</option><option>Deal</option><option>No Respon</option><option>Batal</option>
+          </select>
+          <select id='fLeadType'>
+            <option value=''>Semua Tipe Dicari</option>
+            <option>Rumah</option><option>Ruko</option><option>Tanah</option>
+            <option>Apartemen</option><option>Gudang</option><option>Hotel</option>
+          </select>
+          <button type='button' id='clearLeadFilter' class='btn-sm'>Reset Filter</button>
+        </div>
+        <div class='table-wrap'>
+          <table>
+            <thead id='buyerHead'></thead>
+            <tbody id='buyerBody'></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- PEMILIK PROPERTY -->
+      <section id='tab-owners' class='tab-panel hidden'>
+        <div class='head'>
+          <div><h2 style='margin:0;'>Pemilik Property</h2></div>
+          <button type='button' data-modal='owner' class='btn-primary'>+ Tambah Pemilik Property</button>
+        </div>
+        <div class='table-wrap'>
+          <table>
+            <thead id='ownerHead'></thead>
+            <tbody id='ownerBody'></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SETTING FIELD -->
+      <section id='tab-settings' class='tab-panel hidden'>
+        <div class='head'>
+          <div>
+            <h2 style='margin:0;'>Setting Field Super Admin</h2>
+            <p style='margin:4px 0 0;color:#64748b;font-size:13px;'>Tambah, ubah label/opsi, atau hapus field pada setiap menu form dan tampilan data.</p>
+          </div>
+          <button type='button' id='addFieldBtn' class='btn-primary'>+ Tambah Field Baru</button>
+        </div>
+        <div class='card' style='margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;'>
+          <span style='font-size:13px;font-weight:700;color:#334155;'>Pilih Menu Form:</span>
+          <button type='button' data-smenu='owner' class='btn s-menu-btn' style='background:#059669;color:#fff;border-color:#059669;'>Pemilik Property</button>
+          <button type='button' data-smenu='buyer' class='btn s-menu-btn'>Leads</button>
+          <button type='button' data-smenu='property' class='btn s-menu-btn'>Inventaris Property</button>
+          <button type='button' data-smenu='deal' class='btn s-menu-btn'>Pipeline Transaksi</button>
+        </div>
+        <div class='table-wrap'>
+          <table>
+            <thead>
+              <tr>
+                <th>Label Field</th>
+                <th>Tipe Input</th>
+                <th>Opsi / Catatan</th>
+                <th>Wajib Isi</th>
+                <th>Jenis</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id='settingsBody'></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id='modalBg' class='modal-bg hidden'>
+    <div class='modal-card'>
+      <div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;'>
+        <h3 id='modalTitle' style='margin:0;'>Form Data</h3>
+        <button id='closeModalBtn' class='btn' type='button'>Tutup</button>
+      </div>
+      <div id='modalBodyWrap'>
+        <form id='modalForm'></form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var KEY = 'mjr_crm_data_v4';
+
+      function getTodayStr() {
+        var d = new Date();
+        var yyyy = d.getFullYear();
+        var mm = String(d.getMonth() + 1).padStart(2, '0');
+        var dd = String(d.getDate()).padStart(2, '0');
+        return yyyy + '-' + mm + '-' + dd;
+      }
+
+      var TODAY_STR = getTodayStr();
+
+      var PROVINCES = [
+        'Aceh', 'Sumatera Utara', 'Sumatera Barat', 'Riau', 'Kepulauan Riau', 'Jambi',
+        'Sumatera Selatan', 'Kepulauan Bangka Belitung', 'Bengkulu', 'Lampung',
+        'DKI Jakarta', 'Jawa Barat', 'Banten', 'Jawa Tengah', 'DI Yogyakarta', 'Jawa Timur',
+        'Bali', 'Nusa Tenggara Barat', 'Nusa Tenggara Timur',
+        'Kalimantan Barat', 'Kalimantan Tengah', 'Kalimantan Selatan', 'Kalimantan Timur', 'Kalimantan Utara',
+        'Sulawesi Utara', 'Gorontalo', 'Sulawesi Tengah', 'Sulawesi Barat', 'Sulawesi Selatan', 'Sulawesi Tenggara',
+        'Maluku', 'Maluku Utara',
+        'Papua', 'Papua Barat', 'Papua Selatan', 'Papua Tengah', 'Papua Pegunungan', 'Papua Barat Daya'
+      ];
+
+      var CITIES_BY_PROVINCE = {
+        'Jawa Timur': [
+          'Kota Malang', 'Kabupaten Malang', 'Kota Batu', 'Kota Surabaya', 'Kabupaten Sidoarjo',
+          'Kabupaten Gresik', 'Kota Pasuruan', 'Kabupaten Pasuruan', 'Kota Probolinggo', 'Kabupaten Probolinggo',
+          'Kabupaten Lumajang', 'Kabupaten Jember', 'Kabupaten Banyuwangi', 'Kabupaten Bondowoso', 'Kabupaten Situbondo',
+          'Kota Blitar', 'Kabupaten Blitar', 'Kota Kediri', 'Kabupaten Kediri', 'Kabupaten Tulungagung',
+          'Kabupaten Trenggalek', 'Kabupaten Nganjuk', 'Kabupaten Jombang', 'Kota Mojokerto', 'Kabupaten Mojokerto',
+          'Kota Madiun', 'Kabupaten Madiun', 'Kabupaten Magetan', 'Kabupaten Ngawi', 'Kabupaten Ponorogo',
+          'Kabupaten Pacitan', 'Kabupaten Bojonegoro', 'Kabupaten Tuban', 'Kabupaten Lamongan',
+          'Kabupaten Bangkalan', 'Kabupaten Sampang', 'Kabupaten Pamekasan', 'Kabupaten Sumenep'
+        ],
+        'DKI Jakarta': ['Jakarta Pusat', 'Jakarta Utara', 'Jakarta Barat', 'Jakarta Selatan', 'Jakarta Timur', 'Kepulauan Seribu'],
+        'Jawa Barat': ['Kota Bandung', 'Kabupaten Bandung', 'Kabupaten Bandung Barat', 'Kota Cimahi', 'Kota Bogor', 'Kabupaten Bogor', 'Kota Depok', 'Kota Bekasi', 'Kabupaten Bekasi', 'Kabupaten Karawang', 'Kota Sukabumi', 'Kabupaten Sukabumi', 'Kota Cirebon', 'Kabupaten Cirebon', 'Kota Tasikmalaya', 'Kabupaten Tasikmalaya', 'Kabupaten Garut', 'Kabupaten Cianjur', 'Kabupaten Purwakarta', 'Kabupaten Subang', 'Kabupaten Indramayu', 'Kabupaten Majalengka', 'Kabupaten Kuningan', 'Kabupaten Sumedang', 'Kabupaten Ciamis', 'Kota Banjar', 'Kabupaten Pangandaran'],
+        'Banten': ['Kota Tangerang', 'Kabupaten Tangerang', 'Kota Tangerang Selatan', 'Kota Serang', 'Kabupaten Serang', 'Kota Cilegon', 'Kabupaten Lebak', 'Kabupaten Pandeglang'],
+        'Jawa Tengah': ['Kota Semarang', 'Kabupaten Semarang', 'Kota Surakarta', 'Kota Salatiga', 'Kota Magelang', 'Kabupaten Magelang', 'Kota Pekalongan', 'Kabupaten Pekalongan', 'Kota Tegal', 'Kabupaten Tegal', 'Kabupaten Banyumas', 'Kabupaten Cilacap', 'Kabupaten Kebumen', 'Kabupaten Purworejo', 'Kabupaten Wonosobo', 'Kabupaten Temanggung', 'Kabupaten Kendal', 'Kabupaten Batang', 'Kabupaten Pemalang', 'Kabupaten Brebes', 'Kabupaten Purbalingga', 'Kabupaten Banjarnegara', 'Kabupaten Boyolali', 'Kabupaten Klaten', 'Kabupaten Sukoharjo', 'Kabupaten Wonogiri', 'Kabupaten Karanganyar', 'Kabupaten Sragen', 'Kabupaten Grobogan', 'Kabupaten Blora', 'Kabupaten Rembang', 'Kabupaten Pati', 'Kabupaten Kudus', 'Kabupaten Jepara', 'Kabupaten Demak'],
+        'DI Yogyakarta': ['Kota Yogyakarta', 'Kabupaten Sleman', 'Kabupaten Bantul', 'Kabupaten Kulon Progo', 'Kabupaten Gunungkidul'],
+        'Bali': ['Kota Denpasar', 'Kabupaten Badung', 'Kabupaten Gianyar', 'Kabupaten Tabanan', 'Kabupaten Buleleng', 'Kabupaten Karangasem', 'Kabupaten Klungkung', 'Kabupaten Bangli', 'Kabupaten Jembrana']
+      };
+
+      var DISTRICTS_BY_CITY = {
+        'Kota Malang': ['Blimbing', 'Kedungkandang', 'Klojen', 'Lowokwaru', 'Sukun'],
+        'Kabupaten Malang': [
+          'Ampelgading', 'Bantur', 'Bululawang', 'Dampit', 'Dau', 'Donomulyo',
+          'Gedangan', 'Gondanglegi', 'Jabung', 'Kalipare', 'Karangploso', 'Kasembon',
+          'Kepanjen', 'Kromengan', 'Lawang', 'Ngajum', 'Ngantang', 'Pagak',
+          'Pagelaran', 'Pakis', 'Pakisaji', 'Poncokusumo', 'Pujon', 'Singosari',
+          'Sumbermanjing Wetan', 'Sumberpucung', 'Tajinan', 'Tirtoyudo', 'Tumpang',
+          'Turen', 'Wagir', 'Wajak', 'Wonosari'
+        ],
+        'Kota Batu': ['Batu', 'Bumiaji', 'Junrejo'],
+        'Kota Surabaya': [
+          'Asemrowo', 'Benowo', 'Bubutan', 'Bulak', 'Dukuh Pakis', 'Gayungan',
+          'Genteng', 'Gubeng', 'Gunung Anyar', 'Jambangan', 'Karangpilang', 'Kenjeran',
+          'Krembangan', 'Lakarsantri', 'Mulyorejo', 'Pabean Cantikan', 'Pakal', 'Rungkut',
+          'Sambikerep', 'Sawahan', 'Semampir', 'Simokerto', 'Sukolilo', 'Sukomanunggal',
+          'Tambaksari', 'Tandes', 'Tegalsari', 'Tenggilis Mejoyo', 'Wiyung', 'Wonocolo', 'Wonokromo'
+        ],
+        'Kabupaten Sidoarjo': [
+          'Balongbendo', 'Buduran', 'Candi', 'Gedangan', 'Jabon', 'Krembung',
+          'Krian', 'Porong', 'Prambon', 'Sedati', 'Sidoarjo', 'Sukodono',
+          'Taman', 'Tanggulangin', 'Tarik', 'Tulangan', 'Waru', 'Wonoayu'
+        ]
+      };
+
+      var DEFAULT_SCHEMAS = {
+        owner: [
+          { key: 'name', label: 'Nama Pemilik', type: 'text', required: true, system: true },
+          { key: 'phone', label: 'No. WhatsApp', type: 'text', required: true, system: true },
+          { key: 'leadSource', label: 'Asal Lead', type: 'select', options: ['FSBO', 'Teman', 'Threads', 'Instagram', 'Facebook', 'None'], required: true, system: true },
+          { key: 'status', label: 'Status', type: 'select', options: ['Jual', 'Sewa'], required: true, system: true },
+          { key: 'role', label: 'Peran', type: 'select', options: ['Pemilik Langsung', 'Kuasa Jual', 'Developer'], required: true, system: true },
+          { key: 'urgency', label: 'Urgensi', type: 'select', options: ['Butuh Cepat (BU)', 'Harga Pasar', 'Overprice'], required: true, system: true },
+          { key: 'commission', label: 'Komisi (%)', type: 'number', required: false, system: true },
+          { key: 'contract', label: 'Kontrak', type: 'select', options: ['Exclusive Listing', 'Open Listing'], required: true, system: true },
+          { key: 'notes', label: 'Catatan', type: 'textarea', required: false, system: true }
+        ],
+        buyer: [
+          { key: 'name', label: 'Nama Leads', type: 'text', required: true, system: true },
+          { key: 'phone', label: 'No. WA', type: 'text', required: true, system: true },
+          { key: 'leadSource', label: 'Asal Lead', type: 'select', options: ['Instagram', 'Facebook', 'Rumah123', 'Pin Home', 'TikTok', 'Threads', 'FSBO'], required: true, system: true },
+          { key: 'propertyType', label: 'Cari Property', type: 'select', options: ['Rumah', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'], required: true, system: true },
+          { key: 'seekMode', label: 'Cari', type: 'select', options: ['Beli', 'Sewa'], required: true, system: true },
+          { key: 'preferredCity', label: 'Area / Kota Incaran', type: 'text', required: false, system: true },
+          { key: 'entryDate', label: 'Tanggal Masuk', type: 'date', required: false, system: true },
+          { key: 'followUpDate', label: 'Tanggal Follow Up', type: 'date', required: false, system: true },
+          { key: 'status', label: 'Status', type: 'select', options: ['Baru', 'Dihubungi', 'Survei', 'Negosiasi', 'Deal', 'No Respon', 'Batal'], required: true, system: true },
+          { key: 'budget', label: 'Budget (Rp)', type: 'price', required: false, system: true },
+          { key: 'need', label: 'Kriteria', type: 'textarea', required: false, system: true }
+        ],
+        property: [
+          { key: 'title', label: 'Judul Properti', type: 'text', required: true, system: true },
+          { key: 'type', label: 'Tipe Properti', type: 'select', options: ['Rumah', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'], required: true, system: true },
+          { key: 'propertyStatus', label: 'Status Property', type: 'select', options: ['Jual', 'Sewa'], required: true, system: true },
+          { key: 'availability', label: 'Ketersediaan Unit', type: 'select', options: ['Tersedia', 'Terjual / Tersewa'], required: true, system: true },
+          { key: 'location', label: 'Wilayah (Provinsi / Kota / Kecamatan)', type: 'location', required: true, system: true },
+          { key: 'address', label: 'Alamat Lengkap', type: 'textarea', required: true, system: true },
+          { key: 'certificate', label: 'Sertifikat', type: 'select', options: ['SHM', 'AJB', 'Petok D', 'PPJB', 'Strata Title', 'Gabungan'], required: true, system: true },
+          { key: 'certificateStatus', label: 'Status Sertifikat', type: 'select', options: ['On Hand', 'Di Bank', 'Di BPR', 'KPR'], required: true, system: true },
+          { key: 'price', label: 'Harga (Rp)', type: 'price', required: true, system: true },
+          { key: 'specs', label: 'Spesifikasi Lengkap', type: 'textarea', required: true, system: true },
+          { key: 'ownerId', label: 'Pemilik Properti', type: 'owner_select', required: true, system: true }
+        ],
+        deal: [
+          { key: 'title', label: 'Nama Transaksi', type: 'text', required: true, system: true },
+          { key: 'buyerId', label: 'Leads', type: 'buyer_select', required: true, system: true },
+          { key: 'propertyId', label: 'Properti', type: 'property_select', required: true, system: true },
+          { key: 'value', label: 'Nilai Deal / Kesepakatan (Rp)', type: 'price', required: true, system: true },
+          { key: 'commissionPct', label: 'Komisi Total (%)', type: 'number', required: true, system: true },
+          { key: 'coBrokerType', label: 'Skema Komisi', type: 'select', options: ['Solo (100% Milik Sendiri)', 'Co-Broking 50:50', 'Co-Broking Custom'], required: true, system: true },
+          { key: 'mySharePct', label: 'Porsi Komisi Saya (% dari Total Komisi)', type: 'number', required: true, system: true },
+          { key: 'paymentMethod', label: 'Metode Pembayaran', type: 'select', options: ['Cash Keras', 'KPR Bank', 'Cash Bertahap / Inhouse', 'Sewa Tahunan'], required: false, system: true },
+          { key: 'stage', label: 'Tahap Pipeline', type: 'select', options: ['Prospek Baru', 'Survei Lokasi', 'Negosiasi / NUP', 'Proses KPR / Akad', 'Closing'], required: true, system: true },
+          { key: 'dealNotes', label: 'Detail / Catatan Transaksi', type: 'textarea', required: false, system: true }
+        ]
+      };
+
+      var initData = {
+        schemas: JSON.parse(JSON.stringify(DEFAULT_SCHEMAS)),
+        owners: [
+          { id: 'o1', name: 'H. Hendra Wijaya', phone: '6281234567801', leadSource: 'FSBO', status: 'Jual', role: 'Pemilik Langsung', urgency: 'Butuh Cepat (BU)', commission: 3, contract: 'Exclusive Listing', notes: 'SHM on hand.' },
+          { id: 'o2', name: 'Ibu Ratna Kusuma', phone: '6281234567802', leadSource: 'Teman', status: 'Jual', role: 'Kuasa Jual', urgency: 'Harga Pasar', commission: 2.5, contract: 'Open Listing', notes: 'Konfirmasi H-1.' }
+        ],
+        buyers: [
+          { id: 'b1', name: 'Budi Santoso', phone: '6281298765401', leadSource: 'Rumah123', propertyType: 'Rumah', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-24', followUpDate: TODAY_STR, need: '3 KT area Kota Malang dekat Ijen atau Klojen', budget: 1500000000, status: 'Survei' },
+          { id: 'b2', name: 'Clara Natalia', phone: '6281298765402', leadSource: 'Instagram', propertyType: 'Ruko', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-25', followUpDate: '2026-11-26', need: 'Ruko 2 lantai parkir luas area Suhat', budget: 2400000000, status: 'Negosiasi' }
+        ],
+        properties: [
+          { id: 'p1', title: 'Rumah Minimalis Ijen', province: 'Jawa Timur', city: 'Kota Malang', district: 'Klojen', address: 'Jl. Ijen Blok A-12', type: 'Rumah', propertyStatus: 'Jual', availability: 'Tersedia', certificate: 'SHM', certificateStatus: 'On Hand', price: 1450000000, specs: 'LT 120 / LB 95, 3 KT, 2 KM', ownerId: 'o1' },
+          { id: 'p2', title: 'Ruko 2 Lantai Suhat', province: 'Jawa Timur', city: 'Kota Malang', district: 'Lowokwaru', address: 'Jl. Soekarno Hatta 88', type: 'Ruko', propertyStatus: 'Jual', availability: 'Tersedia', certificate: 'SHM', certificateStatus: 'Di Bank', price: 2300000000, specs: 'LT 90 / LB 160, 2 Lantai', ownerId: 'o2' }
+        ],
+        deals: [
+          { id: 'd1', title: 'Pembelian Rumah Ijen - Pak Budi', buyerId: 'b1', propertyId: 'p1', value: 1420000000, commissionPct: 3, coBrokerType: 'Solo (100% Milik Sendiri)', mySharePct: 100, paymentMethod: 'KPR Bank', stage: 'Survei Lokasi', dealNotes: 'Survei kedua bersama istri.' },
+          { id: 'd2', title: 'Akuisisi Ruko Suhat - Bu Clara', buyerId: 'b2', propertyId: 'p2', value: 2250000000, commissionPct: 2.5, coBrokerType: 'Co-Broking 50:50', mySharePct: 50, paymentMethod: 'Cash Keras', stage: 'Negosiasi / NUP', dealNotes: 'Tawar di 2,25M bersih.' }
+        ],
+        activities: [
+          { id: 'a1', text: 'Jadwal survei lokasi bersama Pak Budi.', time: 'Hari ini' }
+        ]
+      };
+
+      var db = JSON.parse(JSON.stringify(initData));
+      try {
+        var saved = window.localStorage.getItem(KEY) || window.localStorage.getItem('mjr_crm_data_v3');
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          db = Object.assign(JSON.parse(JSON.stringify(initData)), parsed);
+          if (!db.schemas) db.schemas = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));
+        }
+      } catch (err) {}
+
+      var qText = '';
+      var dragId = null;
+      var currentSettingMenu = 'owner';
+
+      function esc(str) {
+        return String(str === undefined || str === null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/'/g, '&#39;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function rp(n) {
+        if (n === '' || n === null || n === undefined) return '-';
+        return 'Rp ' + Number(n || 0).toLocaleString('id-ID');
+      }
+
+      function formatThousands(val) {
+        var digits = String(val || '').replace(/[^0-9]/g, '');
+        if (!digits) return '';
+        return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+
+      function parsePrice(val) {
+        var digits = String(val || '').replace(/[^0-9]/g, '');
+        return digits ? Number(digits) : 0;
+      }
+
+      function bindPriceInputs(container) {
+        var inputs = container.querySelectorAll('.price-input');
+        for (var i = 0; i < inputs.length; i++) {
+          inputs[i].addEventListener('input', function () {
+            this.value = formatThousands(this.value);
+          });
+        }
+      }
+
+      function waUrl(phone, text) {
+        var num = String(phone || '').replace(/[^0-9]/g, '');
+        return 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
+      }
+
+      function getSchema(menu) {
+        if (!db.schemas[menu]) db.schemas[menu] = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS[menu] || []));
+        return db.schemas[menu];
+      }
+
+      function hasField(menu, key) {
+        return getSchema(menu).some(function (f) { return f.key === key; });
+      }
+
+      function getCustomFields(menu) {
+        return getSchema(menu).filter(function (f) { return !f.system; });
+      }
+
+      function addActivity(msg) {
+        db.activities.unshift({ id: 'a' + Date.now(), text: msg, time: 'Baru saja' });
+      }
+
+      function saveDb() {
+        try { window.localStorage.setItem(KEY, JSON.stringify(db)); } catch (err) {}
+        render();
+      }
+
+      // Perhitungan komisi detail per transaksi
+      function calcDealCommission(deal) {
+        var prop = db.properties.find(function (p) { return p.id === deal.propertyId; });
+        var own = prop ? db.owners.find(function (o) { return o.id === prop.ownerId; }) : null;
+        var pct = (deal.commissionPct !== undefined && deal.commissionPct !== '')
+          ? Number(deal.commissionPct)
+          : (own ? Number(own.commission || 2.5) : 2.5);
+        var share = (deal.mySharePct !== undefined && deal.mySharePct !== '')
+          ? Number(deal.mySharePct)
+          : (deal.coBrokerType === 'Co-Broking 50:50' ? 50 : 100);
+        var gross = (Number(deal.value || 0) * pct) / 100;
+        var net = (gross * share) / 100;
+        return { pct: pct, share: share, gross: gross, net: net };
+      }
+
+      function getFollowUpBadge(buyer) {
+        var closed = ['Deal', 'Batal', 'No Respon'].indexOf(buyer.status) !== -1;
+        if (closed || !buyer.followUpDate) return { code: 'none', html: '' };
+        if (buyer.followUpDate < TODAY_STR) {
+          return { code: 'overdue', html: "<span class='tag tag-red'>Terlambat FU</span>" };
+        }
+        if (buyer.followUpDate === TODAY_STR) {
+          return { code: 'today', html: "<span class='tag tag-amber'>FU Hari Ini</span>" };
+        }
+        return { code: 'upcoming', html: "<span class='tag tag-blue'>Jadwal FU</span>" };
+      }
+
+      function setTab(name) {
+        var panels = document.querySelectorAll('.tab-panel');
+        for (var i = 0; i < panels.length; i++) panels[i].classList.add('hidden');
+        var target = document.getElementById('tab-' + name);
+        if (target) target.classList.remove('hidden');
+
+        var btns = document.querySelectorAll('.nav-btn');
+        for (var j = 0; j < btns.length; j++) {
+          btns[j].classList.toggle('active', btns[j].getAttribute('data-tab') === name);
+        }
+      }
+
+      function getStages() {
+        var stField = getSchema('deal').find(function (f) { return f.key === 'stage'; });
+        return (stField && stField.options && stField.options.length)
+          ? stField.options
+          : ['Prospek Baru', 'Survei Lokasi', 'Negosiasi / NUP', 'Proses KPR / Akad', 'Closing'];
+      }
+
+      function updateCityFilterDropdown() {
+        var citySel = document.getElementById('fPropCity');
+        if (!citySel) return;
+        var prev = citySel.value;
+        var map = {};
+        db.properties.forEach(function (p) { if (p.city) map[p.city] = true; });
+        var cities = Object.keys(map).sort();
+        citySel.innerHTML = "<option value=''>Semua Kota/Kab</option>" + cities.map(function (c) {
+          return "<option value='" + esc(c) + "'" + (c === prev ? ' selected' : '') + '>' + esc(c) + '</option>';
+        }).join('');
+      }
+
+      function render() {
+        var q = qText.toLowerCase();
+        var stages = getStages();
+
+        // KPI Komisi & Closing
+        var activeDeals = db.deals.filter(function (d) { return d.stage !== 'Closing'; });
+        var closedDeals = db.deals.filter(function (d) { return d.stage === 'Closing'; });
+        var pipeSum = activeDeals.reduce(function (s, d) { return s + Number(d.value || 0); }, 0);
+        var projCommSum = activeDeals.reduce(function (s, d) { return s + calcDealCommission(d).net; }, 0);
+        var realizedCommSum = closedDeals.reduce(function (s, d) { return s + calcDealCommission(d).net; }, 0);
+
+        document.getElementById('kpiBox').innerHTML =
+          "<div class='card'><div style='font-size:12px;color:#64748b;'>Pipeline Aktif (" + activeDeals.length + " Deal)</div><div style='font-size:18px;font-weight:700;margin-top:4px;'>" + rp(pipeSum) + '</div></div>' +
+          "<div class='card'><div style='font-size:12px;color:#64748b;'>Proyeksi Komisi Bersih</div><div style='font-size:18px;font-weight:700;color:#059669;margin-top:4px;'>" + rp(projCommSum) + '</div></div>' +
+          "<div class='card'><div style='font-size:12px;color:#64748b;'>Komisi Closing (" + closedDeals.length + " Deal)</div><div style='font-size:18px;font-weight:700;color:#1d4ed8;margin-top:4px;'>" + rp(realizedCommSum) + '</div></div>' +
+          "<div class='card'><div style='font-size:12px;color:#64748b;'>Inventaris & Leads</div><div style='font-size:18px;font-weight:700;margin-top:4px;'>" + db.properties.length + ' Unit / ' + db.buyers.length + ' Leads</div></div>';
+
+        // Pengingat Follow Up
+        var dueLeads = db.buyers.filter(function (b) {
+          var st = getFollowUpBadge(b).code;
+          return st === 'overdue' || st === 'today';
+        }).sort(function (a, b) {
+          return String(a.followUpDate).localeCompare(String(b.followUpDate));
+        });
+
+        var fuNavBadge = document.getElementById('fuNavBadge');
+        if (dueLeads.length > 0) {
+          fuNavBadge.textContent = dueLeads.length;
+          fuNavBadge.classList.remove('hidden');
+        } else {
+          fuNavBadge.classList.add('hidden');
+        }
+
+        document.getElementById('fuDashBox').innerHTML = dueLeads.length ? dueLeads.map(function (b) {
+          var badge = getFollowUpBadge(b);
+          var msg = 'Halo ' + b.name + ', saya dari MalangJualRumah ingin follow up rencana ' + (b.seekMode || 'beli') + ' ' + (b.propertyType || 'properti') + '.';
+          return "<div style='padding:8px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;'>" +
+            '<div><b>' + esc(b.name) + '</b> ' + badge.html +
+            "<div style='font-size:11px;color:#64748b;'>FU: " + esc(b.followUpDate) + ' &bull; ' + esc(b.propertyType || '') + '</div></div>' +
+            "<div class='act-group'>" +
+              "<button type='button' class='btn-sm btn-match' data-match-buyer='" + b.id + "'>Cocokkan</button>" +
+              "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(b.phone, msg) + "'>WA</a>" +
+            '</div></div>';
+        }).join('') : "<div style='color:#94a3b8;font-size:13px;'>Semua jadwal follow up aman hari ini.</div>";
+
+        // BU Box
+        var bus = db.owners.filter(function (o) { return String(o.urgency || '').indexOf('Cepat') !== -1; });
+        document.getElementById('buBox').innerHTML = bus.length ? bus.map(function (o) {
+          return "<div style='padding:8px;border:1px solid #fde68a;background:#fffbeb;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;'>" +
+            '<div><b>' + esc(o.name) + "</b><div style='font-size:12px;color:#475569;'>" + esc(o.status || 'Jual') + ' &bull; ' + esc(o.urgency) + ' &bull; Komisi ' + esc(o.commission || 0) + '%</div></div>' +
+            "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(o.phone, 'Halo ' + o.name) + "'>WA</a></div>";
+        }).join('') : "<div style='color:#94a3b8;font-size:13px;'>Belum ada listing BU.</div>";
+
+        // Activities
+        document.getElementById('actBox').innerHTML = db.activities.slice(0, 6).map(function (a) {
+          return "<div style='padding:8px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;font-size:13px;'>" + esc(a.text) + " <span style='color:#94a3b8;font-size:11px;'>(" + esc(a.time) + ')</span></div>';
+        }).join('');
+
+        // Pipeline Kanban dengan Detail Transaksi & Perhitungan Komisi
+        var dealCustom = getCustomFields('deal');
+        document.getElementById('kanbanBox').innerHTML = stages.map(function (st) {
+          var list = db.deals.filter(function (d) {
+            return d.stage === st && JSON.stringify(d).toLowerCase().indexOf(q) !== -1;
+          });
+          var colValueSum = list.reduce(function (s, d) { return s + Number(d.value || 0); }, 0);
+          var cards = list.map(function (d) {
+            var lead = db.buyers.find(function (b) { return b.id === d.buyerId; });
+            var prop = db.properties.find(function (p) { return p.id === d.propertyId; });
+            var comm = calcDealCommission(d);
+            var customHtml = dealCustom.map(function (cf) {
+              var v = d[cf.key];
+              if (!v && v !== 0) return '';
+              return "<div style='font-size:11px;color:#475569;margin-top:2px;'>" + esc(cf.label) + ': <b>' + esc(cf.type === 'price' ? rp(v) : v) + '</b></div>';
+            }).join('');
+
+            return "<div draggable='true' data-did='" + d.id + "' class='dcard'>" +
+              "<div style='font-weight:700;font-size:13px;'>" + esc(d.title) + '</div>' +
+              (lead ? "<div style='font-size:11px;color:#475569;margin-top:3px;'>Leads: <b>" + esc(lead.name) + '</b></div>' : '') +
+              (prop ? "<div style='font-size:11px;color:#475569;'>Unit: <b>" + esc(prop.title) + '</b></div>' : '') +
+              (d.paymentMethod ? "<span class='tag tag-blue'>" + esc(d.paymentMethod) + '</span>' : '') +
+              "<div style='font-size:13px;font-weight:700;color:#0f172a;margin-top:6px;'>Deal: " + rp(d.value) + '</div>' +
+              "<div class='comm-box'>" +
+                '<div>Komisi (' + comm.pct + '%): <b>' + rp(comm.gross) + '</b></div>' +
+                "<div style='font-size:11px;'>Porsi Saya (" + comm.share + '%): <b>' + rp(comm.net) + '</b></div>' +
+              '</div>' +
+              (d.dealNotes ? "<div style='font-size:11px;color:#64748b;margin-top:5px;white-space:pre-line;'>" + esc(d.dealNotes) + '</div>' : '') +
+              customHtml +
+              "<div class='act-group' style='margin-top:8px;padding-top:6px;border-top:1px solid #f1f5f9;'>" +
+                "<button type='button' class='btn-sm btn-edit' data-edit-deal='" + d.id + "'>Edit</button>" +
+                "<button type='button' class='btn-sm btn-del' data-del-deal='" + d.id + "'>Hapus</button>" +
+              '</div>' +
+            '</div>';
+          }).join('');
+          return "<div data-stage='" + esc(st) + "' class='col dropcol'>" +
+            "<div style='display:flex;justify-content:space-between;align-items:center;'><strong>" + esc(st) + ' (' + list.length + ')</strong></div>' +
+            "<div style='font-size:11px;color:#64748b;margin-top:2px;'>Total: " + rp(colValueSum) + '</div>' +
+            cards + '</div>';
+        }).join('');
+
+        // Drag & Drop Pipeline + Auto Closing Status
+        var dCards = document.querySelectorAll('.dcard');
+        for (var i = 0; i < dCards.length; i++) {
+          dCards[i].addEventListener('dragstart', function () { dragId = this.getAttribute('data-did'); });
+        }
+        var cols = document.querySelectorAll('.dropcol');
+        for (var j = 0; j < cols.length; j++) {
+          cols[j].addEventListener('dragover', function (e) { e.preventDefault(); });
+          cols[j].addEventListener('drop', function (e) {
+            e.preventDefault();
+            var st = this.getAttribute('data-stage');
+            var deal = db.deals.find(function (x) { return x.id === dragId; });
+            if (deal && deal.stage !== st) {
+              deal.stage = st;
+              if (st === 'Closing') {
+                var prop = db.properties.find(function (p) { return p.id === deal.propertyId; });
+                if (prop) prop.availability = 'Terjual / Tersewa';
+                var lead = db.buyers.find(function (b) { return b.id === deal.buyerId; });
+                if (lead) lead.status = 'Deal';
+                addActivity('CLOSING: "' + deal.title + '" selesai (Komisi bersih ' + rp(calcDealCommission(deal).net) + ').');
+              } else {
+                addActivity('Transaksi "' + deal.title + '" dipindah ke ' + st + '.');
+              }
+              saveDb();
+            }
+          });
+        }
+
+        // Inventaris Property + Filter
+        updateCityFilterDropdown();
+        var fType = document.getElementById('fPropType').value;
+        var fStatus = document.getElementById('fPropStatus').value;
+        var fAvail = document.getElementById('fPropAvail').value;
+        var fCity = document.getElementById('fPropCity').value;
+        var fMaxP = parsePrice(document.getElementById('fPropMaxPrice').value);
+
+        var propCustom = getCustomFields('property');
+        var filteredProps = db.properties.filter(function (p) {
+          if (q && JSON.stringify(p).toLowerCase().indexOf(q) === -1) return false;
+          if (fType && p.type !== fType) return false;
+          if (fStatus && (p.propertyStatus || 'Jual') !== fStatus) return false;
+          if (fAvail && (p.availability || 'Tersedia') !== fAvail) return false;
+          if (fCity && p.city !== fCity) return false;
+          if (fMaxP > 0 && Number(p.price || 0) > fMaxP) return false;
+          return true;
+        });
+
+        document.getElementById('propBox').innerHTML = filteredProps.length ? filteredProps.map(function (p) {
+          var own = db.owners.find(function (o) { return o.id === p.ownerId; });
+          var loc = [p.district, p.city, p.province].filter(Boolean).join(', ');
+          var isSold = (p.availability || 'Tersedia') !== 'Tersedia';
+          var customHtml = propCustom.map(function (cf) {
+            var v = p[cf.key];
+            if (!v && v !== 0) return '';
+            return "<div style='font-size:12px;color:#334155;margin-top:3px;'><b>" + esc(cf.label) + ':</b> ' + esc(cf.type === 'price' ? rp(v) : v) + '</div>';
+          }).join('');
+
+          return "<div class='card prop-card' data-card-prop='" + p.id + "'>" +
+            '<div>' +
+              "<div style='display:flex;justify-content:space-between;align-items:center;gap:4px;'>" +
+                "<span style='font-size:11px;font-weight:700;color:#047857;'>" + esc(p.type || 'Property') + ' &bull; ' + esc(p.propertyStatus || 'Jual') + '</span>' +
+                "<span class='tag " + (isSold ? 'tag-gray' : 'tag-green') + "' style='margin-top:0;'>" + esc(p.availability || 'Tersedia') + '</span>' +
+              '</div>' +
+              "<div style='font-weight:700;font-size:15px;margin-top:4px;'>" + esc(p.title) + '</div>' +
+              (loc ? "<div style='font-size:12px;color:#475569;margin-top:4px;'>" + esc(loc) + '</div>' : '') +
+              (hasField('property', 'address') ? "<div style='font-size:12px;color:#64748b;'>Alamat: " + esc(p.address || '-') + '</div>' : '') +
+              (hasField('property', 'certificate') ? "<div class='tag'>Sertifikat: " + esc(p.certificate || '-') + ' (' + esc(p.certificateStatus || '-') + ')</div>' : '') +
+              (hasField('property', 'specs') ? "<div style='font-size:12px;margin-top:6px;white-space:pre-line;'>" + esc(p.specs || '') + '</div>' : '') +
+              customHtml +
+            '</div>' +
+            '<div>' +
+              "<div style='font-weight:700;color:#059669;margin-top:10px;font-size:15px;'>" + rp(p.price) + '</div>' +
+              "<div style='font-size:12px;color:#64748b;margin-top:2px;'>Pemilik: " + esc(own ? own.name : '-') + '</div>' +
+              "<div class='act-group' style='margin-top:10px;padding-top:8px;border-top:1px solid #e2e8f0;'>" +
+                "<button type='button' class='btn-sm btn-match' data-match-prop='" + p.id + "'>Cari Leads</button>" +
+                "<button type='button' class='btn-sm btn-edit' data-edit-prop='" + p.id + "'>Edit</button>" +
+                "<button type='button' class='btn-sm btn-del' data-del-prop='" + p.id + "'>Hapus</button>" +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('') : "<div class='card' style='color:#64748b;'>Tidak ada properti yang sesuai dengan filter.</div>";
+
+        // Leads Table + Filter
+        var fLeadFu = document.getElementById('fLeadFu').value;
+        var fLeadStatus = document.getElementById('fLeadStatus').value;
+        var fLeadType = document.getElementById('fLeadType').value;
+
+        var buyerCustom = getCustomFields('buyer');
+        document.getElementById('buyerHead').innerHTML =
+          '<tr>' +
+            '<th>Nama & Asal Lead</th>' +
+            '<th>Cari, Area & Budget</th>' +
+            '<th>Masuk / Pengingat FU</th>' +
+            '<th>Status</th>' +
+            buyerCustom.map(function (cf) { return '<th>' + esc(cf.label) + '</th>'; }).join('') +
+            '<th>Aksi</th>' +
+          '</tr>';
+
+        var filteredBuyers = db.buyers.filter(function (b) {
+          if (q && JSON.stringify(b).toLowerCase().indexOf(q) === -1) return false;
+          if (fLeadStatus && b.status !== fLeadStatus) return false;
+          if (fLeadType && b.propertyType !== fLeadType) return false;
+          if (fLeadFu) {
+            var code = getFollowUpBadge(b).code;
+            if (fLeadFu === 'due' && code !== 'overdue' && code !== 'today') return false;
+            if (fLeadFu === 'overdue' && code !== 'overdue') return false;
+            if (fLeadFu === 'today' && code !== 'today') return false;
+            if (fLeadFu === 'upcoming' && code !== 'upcoming') return false;
+          }
+          return true;
+        });
+
+        document.getElementById('buyerBody').innerHTML = filteredBuyers.map(function (b) {
+          var budgetText = Number(b.budget) > 0 ? rp(b.budget) : '-';
+          var fuBadge = getFollowUpBadge(b);
+          var customCells = buyerCustom.map(function (cf) {
+            var v = b[cf.key];
+            return '<td>' + esc(v || v === 0 ? (cf.type === 'price' ? rp(v) : v) : '-') + '</td>';
+          }).join('');
+
+          return '<tr>' +
+            '<td><b>' + esc(b.name) + "</b><div style='font-size:12px;color:#64748b;'>" + esc(b.phone) + "</div><span class='tag'>" + esc(b.leadSource || '-') + '</span></td>' +
+            '<td><b>' + esc(b.seekMode || 'Beli') + ' ' + esc(b.propertyType || 'Rumah') + '</b>' +
+              (b.preferredCity ? " <span class='tag'>" + esc(b.preferredCity) + '</span>' : '') +
+              "<div style='white-space:pre-line;margin-top:2px;'>" + esc(b.need || '-') + "</div><div style='font-weight:700;color:#059669;'>Budget: " + budgetText + '</div></td>' +
+            "<td style='font-size:12px;'>Masuk: " + esc(b.entryDate || '-') + '<div>FU: <b>' + esc(b.followUpDate || '-') + '</b></div>' + fuBadge.html + '</td>' +
+            '<td>' + esc(b.status || 'Baru') + '</td>' +
+            customCells +
+            "<td><div class='act-group'>" +
+              "<button type='button' class='btn-sm btn-match' data-match-buyer='" + b.id + "'>Cocokkan Unit</button>" +
+              "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(b.phone, 'Halo ' + b.name) + "'>WA</a>" +
+              "<button type='button' class='btn-sm btn-edit' data-edit-buyer='" + b.id + "'>Edit</button>" +
+              "<button type='button' class='btn-sm btn-del' data-del-buyer='" + b.id + "'>Hapus</button>" +
+            '</div></td>' +
+          '</tr>';
+        }).join('');
+
+        // Pemilik Property Table
+        var ownerCustom = getCustomFields('owner');
+        document.getElementById('ownerHead').innerHTML =
+          '<tr>' +
+            '<th>Nama & Asal Lead</th>' +
+            '<th>Status, Peran & Urgensi</th>' +
+            '<th>Unit</th>' +
+            '<th>Komisi</th>' +
+            ownerCustom.map(function (cf) { return '<th>' + esc(cf.label) + '</th>'; }).join('') +
+            '<th>Aksi</th>' +
+          '</tr>';
+
+        document.getElementById('ownerBody').innerHTML = db.owners.filter(function (o) {
+          return JSON.stringify(o).toLowerCase().indexOf(q) !== -1;
+        }).map(function (o) {
+          var units = db.properties.filter(function (p) { return p.ownerId === o.id; });
+          var stTag = (o.status || 'Jual') === 'Sewa' ? 'tag-blue' : 'tag-green';
+          var customCells = ownerCustom.map(function (cf) {
+            var v = o[cf.key];
+            return '<td>' + esc(v || v === 0 ? (cf.type === 'price' ? rp(v) : v) : '-') + '</td>';
+          }).join('');
+
+          return '<tr>' +
+            '<td><b>' + esc(o.name) + "</b><div style='font-size:12px;color:#64748b;'>" + esc(o.phone) + "</div><span class='tag'>" + esc(o.leadSource || '-') + '</span></td>' +
+            "<td><span class='tag " + stTag + "' style='margin-top:0;margin-right:4px;'>" + esc(o.status || 'Jual') + '</span><b>' + esc(o.role || '-') + "</b><div style='font-size:12px;color:#b45309;margin-top:2px;'>" + esc(o.urgency || '-') + '</div></td>' +
+            '<td>' + units.length + ' Unit</td>' +
+            '<td><b>' + esc(o.commission || 0) + '%</b> (' + esc(o.contract || '-') + ')</td>' +
+            customCells +
+            "<td><div class='act-group'>" +
+              "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(o.phone, 'Halo ' + o.name) + "'>WA</a>" +
+              "<button type='button' class='btn-sm btn-edit' data-edit-owner='" + o.id + "'>Edit</button>" +
+              "<button type='button' class='btn-sm btn-del' data-del-owner='" + o.id + "'>Hapus</button>" +
+            '</div></td>' +
+          '</tr>';
+        }).join('');
+
+        renderSettings();
+      }
+
+      // 1. FITUR PENCOCOKAN CEPAT (MATCHING ENGINE)
+      function openMatchBuyerModal(buyerId) {
+        var b = db.buyers.find(function (x) { return x.id === buyerId; });
+        if (!b) return;
+        var bg = document.getElementById('modalBg');
+        var t = document.getElementById('modalTitle');
+        var wrap = document.getElementById('modalBodyWrap');
+
+        t.textContent = 'Pencocokan Unit untuk: ' + b.name;
+        var targetMode = b.seekMode === 'Sewa' ? 'Sewa' : 'Jual';
+        var budget = Number(b.budget || 0);
+        var prefCity = String(b.preferredCity || '').toLowerCase().trim();
+
+        var scored = db.properties.filter(function (p) {
+          return (p.availability || 'Tersedia') === 'Tersedia';
+        }).map(function (p) {
+          var score = 0;
+          var reasons = [];
+          if (p.type === b.propertyType) { score += 40; reasons.push('Tipe ' + p.type + ' cocok'); }
+          if ((p.propertyStatus || 'Jual') === targetMode) { score += 25; reasons.push('Status ' + targetMode); }
+          if (budget > 0) {
+            if (Number(p.price) <= budget) { score += 25; reasons.push('Masuk budget'); }
+            else if (Number(p.price) <= budget * 1.15) { score += 12; reasons.push('Mendekati budget (+15%)'); }
+          } else {
+            score += 10;
+          }
+          if (prefCity && [p.city, p.district, p.address].join(' ').toLowerCase().indexOf(prefCity) !== -1) {
+            score += 10;
+            reasons.push('Area ' + p.city);
+          }
+          return { prop: p, score: score, reasons: reasons };
+        }).filter(function (item) {
+          return item.score >= 25;
+        }).sort(function (a, c) {
+          return c.score - a.score;
+        });
+
+        var headerInfo =
+          "<div style='background:#f1f5f9;padding:10px;border-radius:8px;margin-bottom:12px;font-size:12px;'>" +
+            '<b>Kriteria Leads:</b> ' + esc(b.seekMode || 'Beli') + ' ' + esc(b.propertyType || '-') +
+            (b.preferredCity ? ' &bull; Area: <b>' + esc(b.preferredCity) + '</b>' : '') +
+            ' &bull; Budget: <b>' + (budget > 0 ? rp(budget) : 'Bebas') + '</b>' +
+            (b.need ? "<div style='margin-top:4px;color:#475569;'>Catatan: " + esc(b.need) + '</div>' : '') +
+          '</div>';
+
+        var listHtml = scored.length ? scored.map(function (item) {
+          var p = item.prop;
+          var waText = 'Halo ' + b.name + ', ada rekomendasi ' + p.type + ' (' + p.title + ') di ' + [p.district, p.city].filter(Boolean).join(', ') + ' harga ' + rp(p.price) + '. Spek: ' + (p.specs || '-') + '. Apakah berminat survei?';
+          return "<div class='match-item'>" +
+            "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
+              '<b>' + esc(p.title) + '</b>' +
+              "<span class='match-score'>Cocok " + item.score + '%</span>' +
+            '</div>' +
+            "<div style='font-size:12px;color:#475569;margin-top:3px;'>" + esc([p.district, p.city].filter(Boolean).join(', ')) + ' &bull; <b style="color:#059669;">' + rp(p.price) + '</b></div>' +
+            "<div style='font-size:11px;color:#64748b;margin-top:2px;'>" + esc(p.specs || '') + '</div>' +
+            "<div style='margin-top:4px;'>" + item.reasons.map(function (r) { return "<span class='tag tag-green'>" + esc(r) + '</span>'; }).join('') + '</div>' +
+            "<div class='act-group' style='margin-top:8px;'>" +
+              "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(b.phone, waText) + "'>Tawarkan via WA</a>" +
+              "<button type='button' class='btn-sm btn-edit' data-quick-deal-buyer='" + b.id + "' data-quick-deal-prop='" + p.id + "'>+ Buat Transaksi</button>" +
+            '</div>' +
+          '</div>';
+        }).join('') : "<div style='color:#64748b;font-size:13px;padding:10px 0;'>Belum ada unit tersedia yang cocok dengan tipe/budget leads ini.</div>";
+
+        wrap.innerHTML = headerInfo + listHtml;
+        bg.classList.remove('hidden');
+      }
+
+      function openMatchPropModal(propId) {
+        var p = db.properties.find(function (x) { return x.id === propId; });
+        if (!p) return;
+        var bg = document.getElementById('modalBg');
+        var t = document.getElementById('modalTitle');
+        var wrap = document.getElementById('modalBodyWrap');
+
+        t.textContent = 'Leads Cocok untuk: ' + p.title;
+        var targetSeek = (p.propertyStatus || 'Jual') === 'Sewa' ? 'Sewa' : 'Beli';
+
+        var scored = db.buyers.filter(function (b) {
+          return ['Deal', 'Batal'].indexOf(b.status) === -1;
+        }).map(function (b) {
+          var score = 0;
+          var reasons = [];
+          if (b.propertyType === p.type) { score += 40; reasons.push('Cari ' + b.propertyType); }
+          if ((b.seekMode || 'Beli') === targetSeek) { score += 25; reasons.push('Mode ' + targetSeek); }
+          var budget = Number(b.budget || 0);
+          if (budget > 0) {
+            if (budget >= Number(p.price)) { score += 25; reasons.push('Budget cukup (' + rp(budget) + ')'); }
+            else if (budget >= Number(p.price) * 0.85) { score += 12; reasons.push('Budget mendekati'); }
+          } else {
+            score += 10;
+          }
+          if (b.preferredCity && [p.city, p.district, p.address].join(' ').toLowerCase().indexOf(b.preferredCity.toLowerCase()) !== -1) {
+            score += 10;
+            reasons.push('Area sesuai');
+          }
+          return { buyer: b, score: score, reasons: reasons };
+        }).filter(function (item) {
+          return item.score >= 25;
+        }).sort(function (a, c) {
+          return c.score - a.score;
+        });
+
+        var headerInfo =
+          "<div style='background:#f1f5f9;padding:10px;border-radius:8px;margin-bottom:12px;font-size:12px;'>" +
+            '<b>Info Unit:</b> ' + esc(p.type) + ' (' + esc(p.propertyStatus || 'Jual') + ') &bull; ' + esc(p.city || '') + ' &bull; <b style="color:#059669;">' + rp(p.price) + '</b>' +
+          '</div>';
+
+        var listHtml = scored.length ? scored.map(function (item) {
+          var b = item.buyer;
+          var waText = 'Halo ' + b.name + ', kami punya unit ' + p.type + ' baru: ' + p.title + ' di ' + [p.district, p.city].filter(Boolean).join(', ') + ', harga ' + rp(p.price) + '. Mau dijadwalkan survei?';
+          return "<div class='match-item'>" +
+            "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
+              '<b>' + esc(b.name) + ' <span style="font-weight:400;color:#64748b;">(' + esc(b.status) + ')</span></b>' +
+              "<span class='match-score'>Cocok " + item.score + '%</span>' +
+            '</div>' +
+            "<div style='font-size:12px;color:#475569;margin-top:3px;'>Budget: <b>" + (Number(b.budget) > 0 ? rp(b.budget) : '-') + '</b> &bull; ' + esc(b.need || '') + '</div>' +
+            "<div style='margin-top:4px;'>" + item.reasons.map(function (r) { return "<span class='tag tag-green'>" + esc(r) + '</span>'; }).join('') + '</div>' +
+            "<div class='act-group' style='margin-top:8px;'>" +
+              "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(b.phone, waText) + "'>Tawarkan via WA</a>" +
+              "<button type='button' class='btn-sm btn-edit' data-quick-deal-buyer='" + b.id + "' data-quick-deal-prop='" + p.id + "'>+ Buat Transaksi</button>" +
+            '</div>' +
+          '</div>';
+        }).join('') : "<div style='color:#64748b;font-size:13px;padding:10px 0;'>Belum ada leads aktif yang cocok dengan unit ini.</div>";
+
+        wrap.innerHTML = headerInfo + listHtml;
+        bg.classList.remove('hidden');
+      }
+
+      // 4. FITUR IMPORT DATA (JSON & CSV)
+      function openImportModal() {
+        var bg = document.getElementById('modalBg');
+        var t = document.getElementById('modalTitle');
+        var wrap = document.getElementById('modalBodyWrap');
+
+        t.textContent = 'Import Data (Restore JSON / CSV Spreadsheet)';
+        wrap.innerHTML =
+          "<div class='card' style='margin-bottom:12px;background:#f8fafc;'>" +
+            "<h4 style='margin:0 0 6px;'>1. Restore File Backup JSON</h4>" +
+            "<p style='font-size:12px;color:#64748b;margin:0 0 8px;'>Pulihkan seluruh database (Property, Leads, Pemilik, Transaksi, dan Setting Field) dari file <code>.json</code> hasil Backup.</p>" +
+            "<input type='file' id='jsonFileInput' accept='.json,application/json' style='font-size:12px;' />" +
+            "<div style='margin-top:8px;'><button type='button' id='doImportJsonBtn' class='btn-primary'>Restore Backup JSON</button></div>" +
+          '</div>' +
+          "<div class='card' style='background:#f8fafc;'>" +
+            "<h4 style='margin:0 0 6px;'>2. Import Massal dari Excel / CSV</h4>" +
+            "<p style='font-size:12px;color:#64748b;margin:0 0 8px;'>Simpan sheet Excel Anda sebagai <b>CSV (Comma delimited)</b> lalu unggah ke menu tujuan.</p>" +
+            "<div class='row2'>" +
+              "<div class='field'><label>Target Menu</label><select id='csvTargetMenu'>" +
+                "<option value='property'>Inventaris Property</option>" +
+                "<option value='buyer'>Leads</option>" +
+                "<option value='owner'>Pemilik Property</option>" +
+              '</select></div>' +
+              "<div class='field'><label>Unduh Contoh Format</label><button type='button' id='dlCsvTplBtn' class='btn' style='width:100%;'>Download Template CSV</button></div>" +
+            '</div>' +
+            "<input type='file' id='csvFileInput' accept='.csv,text/csv' style='font-size:12px;margin-bottom:8px;' />" +
+            "<div><button type='button' id='doImportCsvBtn' class='btn-primary'>Import File CSV</button></div>" +
+          '</div>';
+
+        document.getElementById('doImportJsonBtn').addEventListener('click', function () {
+          var fileInput = document.getElementById('jsonFileInput');
+          if (!fileInput.files || !fileInput.files[0]) {
+            window.alert('Pilih file .json terlebih dahulu.');
+            return;
+          }
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            try {
+              var imported = JSON.parse(ev.target.result);
+              if (!imported || typeof imported !== 'object') throw new Error('Format tidak valid');
+              db = Object.assign(JSON.parse(JSON.stringify(initData)), imported);
+              if (!db.schemas) db.schemas = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));
+              addActivity('Berhasil restore data dari file Backup JSON.');
+              bg.classList.add('hidden');
+              saveDb();
+              window.alert('Data berhasil dipulihkan!');
+            } catch (err) {
+              window.alert('File JSON rusak atau format tidak sesuai: ' + err.message);
+            }
+          };
+          reader.readAsText(fileInput.files[0]);
+        });
+
+        document.getElementById('dlCsvTplBtn').addEventListener('click', function () {
+          var target = document.getElementById('csvTargetMenu').value;
+          var csvContent = '';
+          if (target === 'property') {
+            csvContent = 'Judul Properti,Tipe,Status,Provinsi,Kota,Kecamatan,Alamat,Sertifikat,Status Sertifikat,Harga,Spesifikasi\n' +
+              'Rumah Siap Huni Sawojajar,Rumah,Jual,Jawa Timur,Kota Malang,Kedungkandang,Jl. Danau Ranau 15,SHM,On Hand,950000000,LT 90 / LB 70 2KT 1KM';
+          } else if (target === 'buyer') {
+            csvContent = 'Nama,No WA,Asal Lead,Cari Property,Mode,Area Incaran,Tanggal Masuk,Tanggal Follow Up,Status,Budget,Kriteria\n' +
+              'Andi Pratama,6281233445566,Instagram,Rumah,Beli,Kota Malang,' + TODAY_STR + ',' + TODAY_STR + ',Baru,1200000000,Minimal 3 kamar tidur';
+          } else {
+            csvContent = 'Nama Pemilik,No WA,Asal Lead,Status,Peran,Urgensi,Komisi,Kontrak,Catatan\n' +
+              'Pak Slamet,6281299887766,FSBO,Jual,Pemilik Langsung,Butuh Cepat (BU),3,Exclusive Listing,Nego tipis';
+          }
+          var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+          var a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'template-' + target + '.csv';
+          a.click();
+        });
+
+        document.getElementById('doImportCsvBtn').addEventListener('click', function () {
+          var fileInput = document.getElementById('csvFileInput');
+          var target = document.getElementById('csvTargetMenu').value;
+          if (!fileInput.files || !fileInput.files[0]) {
+            window.alert('Pilih file .csv terlebih dahulu.');
+            return;
+          }
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            var text = ev.target.result || '';
+            var lines = text.split(/\r?\n/).filter(function (l) { return l.trim() !== ''; });
+            if (lines.length < 2) {
+              window.alert('File CSV kosong atau tidak memiliki baris data.');
+              return;
+            }
+            var sep = lines[0].indexOf(';') !== -1 ? ';' : ',';
+            var count = 0;
+            for (var i = 1; i < lines.length; i++) {
+              var cols = lines[i].split(sep).map(function (c) { return c.replace(/^"|"$/g, '').trim(); });
+              if (!cols[0]) continue;
+              var id = target.charAt(0) + Date.now() + '_' + i;
+              if (target === 'property') {
+                db.properties.unshift({
+                  id: id,
+                  title: cols[0] || 'Unit Import',
+                  type: cols[1] || 'Rumah',
+                  propertyStatus: cols[2] || 'Jual',
+                  availability: 'Tersedia',
+                  province: cols[3] || 'Jawa Timur',
+                  city: cols[4] || 'Kota Malang',
+                  district: cols[5] || '',
+                  address: cols[6] || '-',
+                  certificate: cols[7] || 'SHM',
+                  certificateStatus: cols[8] || 'On Hand',
+                  price: parsePrice(cols[9]),
+                  specs: cols[10] || '-',
+                  ownerId: db.owners[0] ? db.owners[0].id : ''
+                });
+              } else if (target === 'buyer') {
+                db.buyers.unshift({
+                  id: id,
+                  name: cols[0],
+                  phone: cols[1] || '',
+                  leadSource: cols[2] || 'Instagram',
+                  propertyType: cols[3] || 'Rumah',
+                  seekMode: cols[4] || 'Beli',
+                  preferredCity: cols[5] || '',
+                  entryDate: cols[6] || TODAY_STR,
+                  followUpDate: cols[7] || TODAY_STR,
+                  status: cols[8] || 'Baru',
+                  budget: parsePrice(cols[9]),
+                  need: cols[10] || ''
+                });
+              } else if (target === 'owner') {
+                db.owners.unshift({
+                  id: id,
+                  name: cols[0],
+                  phone: cols[1] || '',
+                  leadSource: cols[2] || 'FSBO',
+                  status: cols[3] || 'Jual',
+                  role: cols[4] || 'Pemilik Langsung',
+                  urgency: cols[5] || 'Harga Pasar',
+                  commission: Number(cols[6] || 3),
+                  contract: cols[7] || 'Open Listing',
+                  notes: cols[8] || ''
+                });
+              }
+              count++;
+            }
+            addActivity('Import CSV berhasil menambahkan ' + count + ' data ke ' + target + '.');
+            bg.classList.add('hidden');
+            saveDb();
+            window.alert('Berhasil mengimpor ' + count + ' baris data!');
+          };
+          reader.readAsText(fileInput.files[0]);
+        });
+
+        bg.classList.remove('hidden');
+      }
+
+      function renderSettings() {
+        var btns = document.querySelectorAll('.s-menu-btn');
+        for (var i = 0; i < btns.length; i++) {
+          var active = btns[i].getAttribute('data-smenu') === currentSettingMenu;
+          btns[i].style.background = active ? '#059669' : '#fff';
+          btns[i].style.color = active ? '#fff' : '#334155';
+          btns[i].style.borderColor = active ? '#059669' : '#cbd5e1';
+        }
+
+        var list = getSchema(currentSettingMenu);
+        var typeLabels = {
+          text: 'Teks Singkat',
+          textarea: 'Teks Panjang',
+          number: 'Angka / Persen',
+          price: 'Harga (Titik Ribuan)',
+          date: 'Tanggal',
+          select: 'Dropdown Pilihan',
+          location: 'Wilayah Bertingkat',
+          owner_select: 'Pilih Pemilik',
+          buyer_select: 'Pilih Leads',
+          property_select: 'Pilih Property'
+        };
+
+        document.getElementById('settingsBody').innerHTML = list.map(function (f, idx) {
+          var optText = f.options && f.options.length ? f.options.join(', ') : '-';
+          return '<tr>' +
+            '<td><b>' + esc(f.label) + "</b><div style='font-size:11px;color:#94a3b8;'>key: " + esc(f.key) + '</div></td>' +
+            '<td>' + esc(typeLabels[f.type] || f.type) + '</td>' +
+            "<td style='max-width:260px;font-size:12px;color:#475569;'>" + esc(optText) + '</td>' +
+            '<td>' + (f.required ? 'Ya' : 'Opsional') + '</td>' +
+            '<td>' + (f.system ? "<span class='sys-pill'>Bawaan</span>" : "<span class='custom-pill'>Custom</span>") + '</td>' +
+            "<td><div class='act-group'>" +
+              "<button type='button' class='btn-sm btn-edit' data-edit-field='" + idx + "'>Edit</button>" +
+              "<button type='button' class='btn-sm btn-del' data-del-field='" + idx + "'>Hapus</button>" +
+            '</div></td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function opts(arr, sel) {
+        return (arr || []).map(function (x) {
+          return "<option value='" + esc(x) + "'" + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>';
+        }).join('');
+      }
+
+      function setupLocationDropdowns(form, existing) {
+        var provSel = form.querySelector("[name='province']");
+        var citySel = form.querySelector("[name='city']");
+        var cityManual = form.querySelector("[name='cityManual']");
+        var distSel = form.querySelector("[name='district']");
+        var distManual = form.querySelector("[name='districtManual']");
+        if (!provSel || !citySel || !distSel) return;
+
+        var initProv = (existing && existing.province) || 'Jawa Timur';
+        var initCity = (existing && existing.city) || (initProv === 'Jawa Timur' ? 'Kota Malang' : '');
+        var initDist = (existing && existing.district) || (initCity === 'Kota Malang' ? 'Klojen' : '');
+        var firstLoad = true;
+
+        provSel.value = PROVINCES.indexOf(initProv) !== -1 ? initProv : 'Jawa Timur';
+
+        function updateDistricts() {
+          var chosenCity = citySel.value === '__MANUAL__' ? cityManual.value.trim() : citySel.value;
+          var list = DISTRICTS_BY_CITY[chosenCity] || [];
+          var targetDist = firstLoad ? initDist : (chosenCity === 'Kota Malang' ? 'Klojen' : (list[0] || ''));
+          var isCustomDist = targetDist && list.indexOf(targetDist) === -1;
+
+          var html = list.map(function (d) {
+            return "<option value='" + esc(d) + "'" + (!isCustomDist && d === targetDist ? ' selected' : '') + '>' + esc(d) + '</option>';
+          }).join('') + "<option value='__MANUAL__'" + (list.length === 0 || isCustomDist ? ' selected' : '') + '>-- Ketik Kecamatan Lain --</option>';
+
+          distSel.innerHTML = html;
+
+          if (distSel.value === '__MANUAL__') {
+            distManual.classList.remove('hidden');
+            distManual.required = true;
+            if (firstLoad && isCustomDist) distManual.value = targetDist;
+          } else {
+            distManual.classList.add('hidden');
+            distManual.required = false;
+            distManual.value = '';
+          }
+          firstLoad = false;
+        }
+
+        function updateCities() {
+          var prov = provSel.value;
+          var list = CITIES_BY_PROVINCE[prov] || [];
+          var targetCity = firstLoad ? initCity : (prov === 'Jawa Timur' ? 'Kota Malang' : (list[0] || ''));
+          var isCustomCity = targetCity && list.indexOf(targetCity) === -1;
+
+          var html = list.map(function (c) {
+            return "<option value='" + esc(c) + "'" + (!isCustomCity && c === targetCity ? ' selected' : '') + '>' + esc(c) + '</option>';
+          }).join('') + "<option value='__MANUAL__'" + (list.length === 0 || isCustomCity ? ' selected' : '') + '>-- Ketik Kota/Kabupaten Lain --</option>';
+
+          citySel.innerHTML = html;
+
+          if (citySel.value === '__MANUAL__') {
+            cityManual.classList.remove('hidden');
+            cityManual.required = true;
+            if (firstLoad && isCustomCity) cityManual.value = targetCity;
+          } else {
+            cityManual.classList.add('hidden');
+            cityManual.required = false;
+            cityManual.value = '';
+          }
+          updateDistricts();
+        }
+
+        provSel.addEventListener('change', updateCities);
+        citySel.addEventListener('change', function () {
+          if (citySel.value === '__MANUAL__') {
+            cityManual.classList.remove('hidden');
+            cityManual.required = true;
+          } else {
+            cityManual.classList.add('hidden');
+            cityManual.required = false;
+            cityManual.value = '';
+          }
+          updateDistricts();
+        });
+        distSel.addEventListener('change', function () {
+          if (distSel.value === '__MANUAL__') {
+            distManual.classList.remove('hidden');
+            distManual.required = true;
+          } else {
+            distManual.classList.add('hidden');
+            distManual.required = false;
+            distManual.value = '';
+          }
+        });
+
+        updateCities();
+      }
+
+      function renderDynamicField(f, record) {
+        var val = record && record[f.key] !== undefined ? record[f.key] : '';
+        var req = f.required ? ' required' : '';
+
+        if (f.type === 'location') {
+          return "<div class='row3'>" +
+            "<div class='field'><label>Provinsi</label><select name='province'>" + opts(PROVINCES, (record && record.province) || 'Jawa Timur') + '</select></div>' +
+            "<div class='field'><label>Kota / Kabupaten</label><select name='city'></select><input name='cityManual' class='hidden' style='margin-top:6px;' placeholder='Ketik kota/kabupaten...' /></div>" +
+            "<div class='field'><label>Kecamatan</label><select name='district'></select><input name='districtManual' class='hidden' style='margin-top:6px;' placeholder='Ketik kecamatan...' /></div>" +
+          '</div>';
+        }
+        if (f.type === 'owner_select') {
+          var oOpts = db.owners.map(function (o) {
+            return "<option value='" + o.id + "'" + (o.id === val ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+          }).join('');
+          return "<div class='field'><label>" + esc(f.label) + "</label><select name='" + esc(f.key) + "'" + req + '>' + oOpts + '</select></div>';
+        }
+        if (f.type === 'buyer_select') {
+          var bOpts = db.buyers.map(function (b) {
+            return "<option value='" + b.id + "'" + (b.id === val ? ' selected' : '') + '>' + esc(b.name) + '</option>';
+          }).join('');
+          return "<div class='field'><label>" + esc(f.label) + "</label><select name='" + esc(f.key) + "'" + req + '>' + bOpts + '</select></div>';
+        }
+        if (f.type === 'property_select') {
+          var pOpts = db.properties.map(function (p) {
+            return "<option value='" + p.id + "'" + (p.id === val ? ' selected' : '') + '>' + esc(p.title) + ' (' + rp(p.price) + ')</option>';
+          }).join('');
+          return "<div class='field'><label>" + esc(f.label) + "</label><select name='" + esc(f.key) + "'" + req + '>' + pOpts + '</select></div>';
+        }
+        if (f.type === 'select') {
+          var list = f.options || [];
+          var selVal = val || list[0] || '';
+          return "<div class='field'><label>" + esc(f.label) + "</label><select name='" + esc(f.key) + "'" + req + '>' + opts(list, selVal) + '</select></div>';
+        }
+        if (f.type === 'textarea') {
+          var rows = (f.key === 'specs' || f.key === 'need') ? 4 : 3;
+          return "<div class='field'><label>" + esc(f.label) + "</label><textarea name='" + esc(f.key) + "' rows='" + rows + "'" + req + '>' + esc(val) + '</textarea></div>';
+        }
+        if (f.type === 'price') {
+          var formatted = Number(val) > 0 ? formatThousands(val) : '';
+          return "<div class='field'><label>" + esc(f.label) + "</label><input name='" + esc(f.key) + "' type='text' inputmode='numeric' class='price-input' value='" + esc(formatted) + "' placeholder='Contoh: 1.500.000.000'" + req + ' /></div>';
+        }
+        if (f.type === 'number') {
+          var numVal = val !== '' ? val : '';
+          if (numVal === '' && !record) {
+            if (f.key === 'commission' || f.key === 'commissionPct') numVal = '3';
+            if (f.key === 'mySharePct') numVal = '100';
+          }
+          return "<div class='field'><label>" + esc(f.label) + "</label><input name='" + esc(f.key) + "' type='number' step='0.5' value='" + esc(numVal) + "'" + req + ' /></div>';
+        }
+        if (f.type === 'date') {
+          var dateVal = val || (f.key === 'entryDate' && !record ? TODAY_STR : '');
+          return "<div class='field'><label>" + esc(f.label) + "</label><input name='" + esc(f.key) + "' type='date' value='" + esc(dateVal) + "'" + req + ' /></div>';
+        }
+        return "<div class='field'><label>" + esc(f.label) + "</label><input name='" + esc(f.key) + "' type='text' value='" + esc(val) + "'" + req + ' /></div>';
+      }
+
+      function setupDealCalculator(form) {
+        var propSel = form.querySelector("[name='propertyId']");
+        var valInput = form.querySelector("[name='value']");
+        var pctInput = form.querySelector("[name='commissionPct']");
+        var schemeSel = form.querySelector("[name='coBrokerType']");
+        var shareInput = form.querySelector("[name='mySharePct']");
+        var previewBox = document.getElementById('dealCommPreview');
+        if (!valInput || !pctInput || !shareInput || !previewBox) return;
+
+        function refreshPreview() {
+          var v = parsePrice(valInput.value);
+          var p = Number(pctInput.value || 0);
+          var s = Number(shareInput.value || 0);
+          var gross = (v * p) / 100;
+          var net = (gross * s) / 100;
+          previewBox.innerHTML =
+            '<div><b>Simulasi Komisi Transaksi:</b></div>' +
+            '<div>Komisi Kotor (' + p + '%): <b>' + rp(gross) + '</b></div>' +
+            '<div>Komisi Bersih Saya (' + s + '%): <b style="font-size:14px;">' + rp(net) + '</b></div>';
+        }
+
+        if (propSel) {
+          propSel.addEventListener('change', function () {
+            var prop = db.properties.find(function (x) { return x.id === propSel.value; });
+            if (prop) {
+              if (!parsePrice(valInput.value)) valInput.value = formatThousands(prop.price);
+              var own = db.owners.find(function (o) { return o.id === prop.ownerId; });
+              if (own && own.commission !== undefined) pctInput.value = own.commission;
+              refreshPreview();
+            }
+          });
+        }
+
+        if (schemeSel) {
+          schemeSel.addEventListener('change', function () {
+            if (schemeSel.value === 'Solo (100% Milik Sendiri)') shareInput.value = 100;
+            else if (schemeSel.value === 'Co-Broking 50:50') shareInput.value = 50;
+            refreshPreview();
+          });
+        }
+
+        valInput.addEventListener('input', refreshPreview);
+        pctInput.addEventListener('input', refreshPreview);
+        shareInput.addEventListener('input', refreshPreview);
+        refreshPreview();
+      }
+
+      function openMod(type, editId, preset) {
+        var bg = document.getElementById('modalBg');
+        var t = document.getElementById('modalTitle');
+        var wrap = document.getElementById('modalBodyWrap');
+        wrap.innerHTML = "<form id='modalForm'></form>";
+        var f = document.getElementById('modalForm');
+
+        var titles = {
+          owner: editId ? 'Edit Pemilik Property' : 'Tambah Pemilik Property',
+          property: editId ? 'Edit Property' : 'Tambah Property',
+          buyer: editId ? 'Edit Leads' : 'Tambah Leads',
+          deal: editId ? 'Edit Transaksi' : 'Transaksi Baru'
+        };
+        t.textContent = titles[type] || 'Form Data';
+
+        var collectionMap = { owner: db.owners, property: db.properties, buyer: db.buyers, deal: db.deals };
+        var list = collectionMap[type] || [];
+        var existing = editId ? list.find(function (item) { return item.id === editId; }) : (preset || null);
+
+        var schema = getSchema(type);
+        var btnLabel = editId ? 'Simpan Perubahan' : 'Simpan Data';
+
+        var extraHtml = type === 'deal' ? "<div id='dealCommPreview' class='comm-box' style='margin-bottom:12px;'></div>" : '';
+
+        f.innerHTML = schema.map(function (field) {
+          return renderDynamicField(field, existing);
+        }).join('') + extraHtml + "<button type='submit' class='btn-primary' style='width:100%;margin-top:4px;'>" + btnLabel + '</button>';
+
+        if (type === 'property' && hasField('property', 'location')) {
+          setupLocationDropdowns(f, existing);
+        }
+        bindPriceInputs(f);
+        if (type === 'deal') {
+          setupDealCalculator(f);
+        }
+
+        f.onsubmit = function (e) {
+          e.preventDefault();
+          var payload = (editId && existing) ? Object.assign({}, existing) : { id: type.charAt(0) + Date.now() };
+
+          schema.forEach(function (field) {
+            if (field.type === 'location') {
+              var provEl = f.querySelector("[name='province']");
+              var cityEl = f.querySelector("[name='city']");
+              var cityManEl = f.querySelector("[name='cityManual']");
+              var distEl = f.querySelector("[name='district']");
+              var distManEl = f.querySelector("[name='districtManual']");
+              payload.province = provEl ? provEl.value : '';
+              payload.city = cityEl ? (cityEl.value === '__MANUAL__' ? (cityManEl.value || '').trim() : cityEl.value) : '';
+              payload.district = distEl ? (distEl.value === '__MANUAL__' ? (distManEl.value || '').trim() : distEl.value) : '';
+              return;
+            }
+            var el = f.querySelector("[name='" + field.key + "']");
+            if (!el) return;
+            if (field.type === 'price') {
+              payload[field.key] = parsePrice(el.value);
+            } else if (field.type === 'number') {
+              payload[field.key] = el.value !== '' ? Number(el.value) : 0;
+            } else {
+              payload[field.key] = el.value;
+            }
+          });
+
+          if (type === 'deal' && payload.stage === 'Closing') {
+            var prop = db.properties.find(function (p) { return p.id === payload.propertyId; });
+            if (prop) prop.availability = 'Terjual / Tersewa';
+            var lead = db.buyers.find(function (b) { return b.id === payload.buyerId; });
+            if (lead) lead.status = 'Deal';
+          }
+
+          if (editId && existing) {
+            var idx = list.findIndex(function (x) { return x.id === editId; });
+            if (idx !== -1) list[idx] = payload;
+            addActivity('Memperbarui data ' + (payload.name || payload.title || '') + '.');
+          } else {
+            list.unshift(payload);
+            addActivity('Menambahkan data baru: ' + (payload.name || payload.title || '') + '.');
+          }
+
+          bg.classList.add('hidden');
+          saveDb();
+        };
+
+        bg.classList.remove('hidden');
+      }
+
+      function openFieldModal(editIdx) {
+        var bg = document.getElementById('modalBg');
+        var t = document.getElementById('modalTitle');
+        var wrap = document.getElementById('modalBodyWrap');
+        wrap.innerHTML = "<form id='modalForm'></form>";
+        var f = document.getElementById('modalForm');
+
+        var schema = getSchema(currentSettingMenu);
+        var existing = (editIdx !== undefined && editIdx !== null) ? schema[editIdx] : null;
+
+        t.textContent = existing ? 'Edit Field (' + existing.label + ')' : 'Tambah Field Baru';
+
+        var typeChoices = [
+          { v: 'text', l: 'Teks Singkat' },
+          { v: 'textarea', l: 'Teks Panjang (Paragraf)' },
+          { v: 'number', l: 'Angka / Persen' },
+          { v: 'price', l: 'Harga (Otomatis Titik Ribuan)' },
+          { v: 'date', l: 'Tanggal' },
+          { v: 'select', l: 'Dropdown Pilihan' }
+        ];
+
+        var lockType = existing && (existing.type === 'location' || existing.type === 'owner_select' || existing.type === 'buyer_select' || existing.type === 'property_select');
+
+        f.innerHTML =
+          "<div class='field'><label>Nama / Label Field</label><input name='label' required value='" + esc(existing ? existing.label : '') + "' placeholder='Contoh: Sumber Dana, Luas Tanah, Catatan Survey...' /></div>" +
+          (lockType
+            ? "<div class='field'><label>Tipe Input</label><input value='Field Khusus Sistem' disabled /></div>"
+            : "<div class='field'><label>Tipe Input</label><select name='type'>" +
+                typeChoices.map(function (c) {
+                  return "<option value='" + c.v + "'" + ((existing ? existing.type : 'text') === c.v ? ' selected' : '') + '>' + c.l + '</option>';
+                }).join('') +
+              '</select></div>') +
+          "<div id='optWrap' class='field" + ((existing && existing.type === 'select') ? '' : ' hidden') + "'>" +
+            "<label>Daftar Pilihan Dropdown (pisahkan dengan koma)</label>" +
+            "<textarea name='options' rows='3' placeholder='Contoh: Cash Keras, KPR Bank, Cash Bertahap'>" + esc(existing && existing.options ? existing.options.join(', ') : '') + '</textarea>' +
+          '</div>' +
+          "<div class='field'><label>Status Pengisian</label><select name='required'>" +
+            "<option value='0'" + (!existing || !existing.required ? ' selected' : '') + '>Opsional (Boleh Kosong)</option>' +
+            "<option value='1'" + (existing && existing.required ? ' selected' : '') + '>Wajib Diisi</option>' +
+          '</select></div>' +
+          "<button type='submit' class='btn-primary' style='width:100%;'>Simpan Pengaturan Field</button>";
+
+        var typeSel = f.querySelector("[name='type']");
+        var optWrap = document.getElementById('optWrap');
+        if (typeSel && optWrap) {
+          typeSel.addEventListener('change', function () {
+            if (this.value === 'select') optWrap.classList.remove('hidden');
+            else optWrap.classList.add('hidden');
+          });
+        }
+
+        f.onsubmit = function (e) {
+          e.preventDefault();
+          var labelVal = f.querySelector("[name='label']").value.trim();
+          if (!labelVal) return;
+
+          var chosenType = lockType ? existing.type : f.querySelector("[name='type']").value;
+          var reqVal = f.querySelector("[name='required']").value === '1';
+          var rawOpts = f.querySelector("[name='options']").value;
+          var parsedOpts = rawOpts.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+
+          if (chosenType === 'select' && parsedOpts.length === 0) {
+            window.alert('Isi minimal satu pilihan dropdown (pisahkan dengan koma).');
+            return;
+          }
+
+          if (existing) {
+            existing.label = labelVal;
+            existing.type = chosenType;
+            existing.required = reqVal;
+            if (chosenType === 'select') existing.options = parsedOpts;
+          } else {
+            var genKey = 'cf_' + labelVal.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString().slice(-4);
+            var newField = {
+              key: genKey,
+              label: labelVal,
+              type: chosenType,
+              required: reqVal,
+              system: false
+            };
+            if (chosenType === 'select') newField.options = parsedOpts;
+            schema.push(newField);
+          }
+
+          bg.classList.add('hidden');
+          saveDb();
+        };
+
+        bg.classList.remove('hidden');
+      }
+
+      // Global Delegated Click Events
+      document.addEventListener('click', function (e) {
+        var target = e.target;
+
+        var tabBtn = target.closest('[data-tab]');
+        if (tabBtn) { setTab(tabBtn.getAttribute('data-tab')); return; }
+
+        var modBtn = target.closest('[data-modal]');
+        if (modBtn) { openMod(modBtn.getAttribute('data-modal'), null, null); return; }
+
+        var matchBuyer = target.closest('[data-match-buyer]');
+        if (matchBuyer) { openMatchBuyerModal(matchBuyer.getAttribute('data-match-buyer')); return; }
+
+        var matchProp = target.closest('[data-match-prop]');
+        if (matchProp) {
+          e.stopPropagation();
+          openMatchPropModal(matchProp.getAttribute('data-match-prop'));
+          return;
+        }
+
+        var quickDeal = target.closest('[data-quick-deal-buyer]');
+        if (quickDeal) {
+          var bId = quickDeal.getAttribute('data-quick-deal-buyer');
+          var pId = quickDeal.getAttribute('data-quick-deal-prop');
+          var bObj = db.buyers.find(function (x) { return x.id === bId; });
+          var pObj = db.properties.find(function (x) { return x.id === pId; });
+          var oObj = pObj ? db.owners.find(function (o) { return o.id === pObj.ownerId; }) : null;
+          openMod('deal', null, {
+            title: (pObj ? pObj.title : 'Transaksi') + ' - ' + (bObj ? bObj.name : ''),
+            buyerId: bId,
+            propertyId: pId,
+            value: pObj ? pObj.price : 0,
+            commissionPct: oObj ? oObj.commission : 3,
+            coBrokerType: 'Solo (100% Milik Sendiri)',
+            mySharePct: 100,
+            stage: 'Survei Lokasi'
+          });
+          return;
+        }
+
+        var editOwner = target.closest('[data-edit-owner]');
+        if (editOwner) { openMod('owner', editOwner.getAttribute('data-edit-owner'), null); return; }
+        var delOwner = target.closest('[data-del-owner]');
+        if (delOwner) {
+          var oid = delOwner.getAttribute('data-del-owner');
+          if (window.confirm('Yakin hapus data Pemilik Property ini?')) {
+            db.owners = db.owners.filter(function (o) { return o.id !== oid; });
+            saveDb();
+          }
+          return;
+        }
+
+        var editBuyer = target.closest('[data-edit-buyer]');
+        if (editBuyer) { openMod('buyer', editBuyer.getAttribute('data-edit-buyer'), null); return; }
+        var delBuyer = target.closest('[data-del-buyer]');
+        if (delBuyer) {
+          var bid = delBuyer.getAttribute('data-del-buyer');
+          if (window.confirm('Yakin hapus data Leads ini?')) {
+            db.buyers = db.buyers.filter(function (b) { return b.id !== bid; });
+            saveDb();
+          }
+          return;
+        }
+
+        var editProp = target.closest('[data-edit-prop]');
+        if (editProp) {
+          e.stopPropagation();
+          openMod('property', editProp.getAttribute('data-edit-prop'), null);
+          return;
+        }
+        var delProp = target.closest('[data-del-prop]');
+        if (delProp) {
+          e.stopPropagation();
+          var pid = delProp.getAttribute('data-del-prop');
+          if (window.confirm('Yakin hapus Property ini?')) {
+            db.properties = db.properties.filter(function (p) { return p.id !== pid; });
+            saveDb();
+          }
+          return;
+        }
+        var cardProp = target.closest('[data-card-prop]');
+        if (cardProp) { openMod('property', cardProp.getAttribute('data-card-prop'), null); return; }
+
+        var editDeal = target.closest('[data-edit-deal]');
+        if (editDeal) {
+          e.stopPropagation();
+          openMod('deal', editDeal.getAttribute('data-edit-deal'), null);
+          return;
+        }
+        var delDeal = target.closest('[data-del-deal]');
+        if (delDeal) {
+          e.stopPropagation();
+          var did = delDeal.getAttribute('data-del-deal');
+          if (window.confirm('Yakin hapus Transaksi ini?')) {
+            db.deals = db.deals.filter(function (d) { return d.id !== did; });
+            saveDb();
+          }
+          return;
+        }
+
+        var smenuBtn = target.closest('[data-smenu]');
+        if (smenuBtn) {
+          currentSettingMenu = smenuBtn.getAttribute('data-smenu');
+          renderSettings();
+          return;
+        }
+
+        var editFieldBtn = target.closest('[data-edit-field]');
+        if (editFieldBtn) { openFieldModal(Number(editFieldBtn.getAttribute('data-edit-field'))); return; }
+        var delFieldBtn = target.closest('[data-del-field]');
+        if (delFieldBtn) {
+          var fIdx = Number(delFieldBtn.getAttribute('data-del-field'));
+          var fObj = getSchema(currentSettingMenu)[fIdx];
+          if (fObj && window.confirm('Hapus field "' + fObj.label + '" dari menu ini?')) {
+            getSchema(currentSettingMenu).splice(fIdx, 1);
+            saveDb();
+          }
+          return;
+        }
+      });
+
+      // Filter listeners
+      ['fPropType', 'fPropStatus', 'fPropAvail', 'fPropCity', 'fLeadFu', 'fLeadStatus', 'fLeadType'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('change', render);
+      });
+      var fMaxPriceEl = document.getElementById('fPropMaxPrice');
+      if (fMaxPriceEl) {
+        fMaxPriceEl.addEventListener('input', function () {
+          this.value = formatThousands(this.value);
+          render();
+        });
+      }
+      document.getElementById('clearPropFilter').addEventListener('click', function () {
+        document.getElementById('fPropType').value = '';
+        document.getElementById('fPropStatus').value = '';
+        document.getElementById('fPropAvail').value = '';
+        document.getElementById('fPropCity').value = '';
+        document.getElementById('fPropMaxPrice').value = '';
+        render();
+      });
+      document.getElementById('clearLeadFilter').addEventListener('click', function () {
+        document.getElementById('fLeadFu').value = '';
+        document.getElementById('fLeadStatus').value = '';
+        document.getElementById('fLeadType').value = '';
+        render();
+      });
+
+      document.getElementById('importBtn').addEventListener('click', openImportModal);
+      document.getElementById('settingsBtn').addEventListener('click', function () { setTab('settings'); });
+      document.getElementById('addFieldBtn').addEventListener('click', function () { openFieldModal(null); });
+      document.getElementById('closeModalBtn').addEventListener('click', function () {
+        document.getElementById('modalBg').classList.add('hidden');
+      });
+      document.getElementById('resetBtn').addEventListener('click', function () {
+        if (window.confirm('Reset semua data dan pengaturan field ke awal?')) {
+          db = JSON.parse(JSON.stringify(initData));
+          saveDb();
+        }
+      });
+      document.getElementById('exportBtn').addEventListener('click', function () {
+        var blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'malangjualrumah-backup.json';
+        a.click();
+      });
+      function renderGlobalSearchDrop(forceOpen) {
+        var drop = document.getElementById('globalSearchDrop');
+        var clearBtn = document.getElementById('clearSearchBtn');
+        if (!drop) return;
+        var term = qText.trim().toLowerCase();
+        if (clearBtn) clearBtn.classList.toggle('hidden', !term);
+        if (!term) {
+          drop.classList.add('hidden');
+          drop.innerHTML = '';
+          return;
+        }
+
+        var matchBuyers = db.buyers.filter(function (b) { return JSON.stringify(b).toLowerCase().indexOf(term) !== -1; });
+        var matchProps = db.properties.filter(function (p) { return JSON.stringify(p).toLowerCase().indexOf(term) !== -1; });
+        var matchOwners = db.owners.filter(function (o) { return JSON.stringify(o).toLowerCase().indexOf(term) !== -1; });
+        var matchDeals = db.deals.filter(function (d) { return JSON.stringify(d).toLowerCase().indexOf(term) !== -1; });
+
+        var total = matchBuyers.length + matchProps.length + matchOwners.length + matchDeals.length;
+        if (total === 0) {
+          drop.innerHTML = "<div style='padding:10px;font-size:12px;color:#64748b;text-align:center;'>Tidak ditemukan hasil untuk <b>\"" + esc(qText) + "\"</b></div>";
+          if (forceOpen) drop.classList.remove('hidden');
+          return;
+        }
+
+        var html = "<div style='font-size:11px;color:#64748b;padding:2px 6px 6px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;'>" +
+          "<span>Ditemukan <b>" + total + "</b> hasil</span><span>Klik item untuk buka</span></div>";
+
+        if (matchBuyers.length) {
+          html += "<div style='font-size:10px;font-weight:700;color:#047857;padding:6px 6px 2px;text-transform:uppercase;'>Leads (" + matchBuyers.length + ")</div>";
+          html += matchBuyers.slice(0, 5).map(function (b) {
+            return "<div data-gsearch-type='buyer' data-gsearch-id='" + b.id + "' style='padding:6px 8px;border-radius:7px;cursor:pointer;font-size:12px;' onmouseover=\"this.style.background='#f1f5f9'\" onmouseout=\"this.style.background='transparent'\">" +
+              "<b>" + esc(b.name) + "</b> <span class='tag'>" + esc(b.status || 'Baru') + "</span>" +
+              "<div style='font-size:11px;color:#64748b;'>" + esc(b.seekMode || 'Beli') + " " + esc(b.propertyType || '') + " &bull; " + esc(b.phone || '') + "</div></div>";
+          }).join('');
+        }
+
+        if (matchProps.length) {
+          html += "<div style='font-size:10px;font-weight:700;color:#047857;padding:6px 6px 2px;text-transform:uppercase;'>Inventaris Property (" + matchProps.length + ")</div>";
+          html += matchProps.slice(0, 5).map(function (p) {
+            return "<div data-gsearch-type='property' data-gsearch-id='" + p.id + "' style='padding:6px 8px;border-radius:7px;cursor:pointer;font-size:12px;' onmouseover=\"this.style.background='#f1f5f9'\" onmouseout=\"this.style.background='transparent'\">" +
+              "<b>" + esc(p.title) + "</b> <span class='tag tag-green'>" + rp(p.price) + "</span>" +
+              "<div style='font-size:11px;color:#64748b;'>" + esc(p.type || '') + " &bull; " + esc([p.district, p.city].filter(Boolean).join(', ')) + "</div></div>";
+          }).join('');
+        }
+
+        if (matchOwners.length) {
+          html += "<div style='font-size:10px;font-weight:700;color:#047857;padding:6px 6px 2px;text-transform:uppercase;'>Pemilik Property (" + matchOwners.length + ")</div>";
+          html += matchOwners.slice(0, 5).map(function (o) {
+            return "<div data-gsearch-type='owner' data-gsearch-id='" + o.id + "' style='padding:6px 8px;border-radius:7px;cursor:pointer;font-size:12px;' onmouseover=\"this.style.background='#f1f5f9'\" onmouseout=\"this.style.background='transparent'\">" +
+              "<b>" + esc(o.name) + "</b> <span class='tag'>" + esc(o.urgency || '') + "</span>" +
+              "<div style='font-size:11px;color:#64748b;'>" + esc(o.phone || '') + " &bull; Komisi " + esc(o.commission || 0) + "%</div></div>";
+          }).join('');
+        }
+
+        if (matchDeals.length) {
+          html += "<div style='font-size:10px;font-weight:700;color:#047857;padding:6px 6px 2px;text-transform:uppercase;'>Pipeline Transaksi (" + matchDeals.length + ")</div>";
+          html += matchDeals.slice(0, 5).map(function (d) {
+            return "<div data-gsearch-type='deal' data-gsearch-id='" + d.id + "' style='padding:6px 8px;border-radius:7px;cursor:pointer;font-size:12px;' onmouseover=\"this.style.background='#f1f5f9'\" onmouseout=\"this.style.background='transparent'\">" +
+              "<b>" + esc(d.title) + "</b> <span class='tag tag-blue'>" + esc(d.stage || '') + "</span>" +
+              "<div style='font-size:11px;color:#64748b;'>Deal: " + rp(d.value) + "</div></div>";
+          }).join('');
+        }
+
+        drop.innerHTML = html;
+        if (forceOpen) drop.classList.remove('hidden');
+      }
+
+      var searchEl = document.getElementById('searchInput');
+      searchEl.addEventListener('input', function () {
+        qText = this.value;
+        render();
+        renderGlobalSearchDrop(true);
+      });
+      searchEl.addEventListener('focus', function () {
+        if (this.value.trim()) renderGlobalSearchDrop(true);
+      });
+      searchEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          qText = this.value;
+          render();
+          renderGlobalSearchDrop(true);
+          var firstItem = document.querySelector('#globalSearchDrop [data-gsearch-type]');
+          if (firstItem) {
+            firstItem.click();
+          }
+        } else if (e.key === 'Escape') {
+          document.getElementById('globalSearchDrop').classList.add('hidden');
+        }
+      });
+
+      document.getElementById('clearSearchBtn').addEventListener('click', function () {
+        searchEl.value = '';
+        qText = '';
+        renderGlobalSearchDrop(false);
+        render();
+        searchEl.focus();
+      });
+
+      document.addEventListener('click', function (e) {
+        var gsItem = e.target.closest('[data-gsearch-type]');
+        if (gsItem) {
+          var gType = gsItem.getAttribute('data-gsearch-type');
+          var gId = gsItem.getAttribute('data-gsearch-id');
+          document.getElementById('globalSearchDrop').classList.add('hidden');
+          var tabMap = { buyer: 'buyers', property: 'properties', owner: 'owners', deal: 'deals' };
+          if (tabMap[gType]) setTab(tabMap[gType]);
+          openMod(gType, gId, null);
+          return;
+        }
+        if (!e.target.closest('.search-wrap')) {
+          var drop = document.getElementById('globalSearchDrop');
+          if (drop) drop.classList.add('hidden');
+        }
+      });
+
+      setTab('dashboard');
+      render();
+    })();
+  </script>
+</body>
+</html>
