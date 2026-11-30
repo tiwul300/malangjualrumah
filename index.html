@@ -1,12 +1,6 @@
 <!DOCTYPE html>
 <html lang='id'>
 <head>
-  <link rel='manifest' href='./manifest.json' />
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js');
-    }
-  </script>
   <meta charset='UTF-8' />
   <meta name='viewport' content='width=device-width, initial-scale=1.0' />
   <title>MalangJualRumah CRM v4</title>
@@ -76,9 +70,103 @@
     .comm-box { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 8px 10px; margin-top: 6px; font-size: 12px; color: #065f46; }
     .match-item { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 10px; background: #fff; }
     .match-score { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #ecfdf5; color: #047857; }
+
+    @media (max-width: 768px) {
+      body { padding-bottom: 66px; }
+      .topbar { padding: 8px 10px; gap: 6px; }
+      .brand { font-size: 14px; }
+      .logo { width: 26px; height: 26px; font-size: 13px; }
+      .search-wrap { order: 3; max-width: 100% !important; width: 100%; flex: 1 1 100%; }
+      .top-actions { gap: 4px; }
+      .top-actions .btn { padding: 5px 7px; font-size: 11px; }
+      .layout { flex-direction: column; min-height: auto; }
+      .sidebar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        width: 100%;
+        flex-direction: row;
+        overflow-x: auto;
+        border-right: none;
+        border-top: 1px solid #cbd5e1;
+        padding: 6px 4px;
+        gap: 4px;
+        z-index: 40;
+        box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.08);
+      }
+      .nav-btn {
+        flex: 1 0 auto;
+        min-width: 68px;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 6px 6px;
+        font-size: 10px;
+        line-height: 1.2;
+        gap: 2px;
+        position: relative;
+      }
+      .nav-pill {
+        position: absolute;
+        top: 2px;
+        right: 6px;
+        font-size: 9px;
+        padding: 0 5px;
+      }
+      .status { display: none; }
+      .content { padding: 12px 10px; }
+      .head { flex-direction: column; align-items: stretch; gap: 8px; }
+      .head h2 { font-size: 18px; }
+      .head .btn-primary { width: 100%; text-align: center; }
+      .grid4, .grid3, .grid2, .grid5 { grid-template-columns: 1fr; }
+      .row2, .row3 { grid-template-columns: 1fr; }
+      .filter-bar { flex-direction: column; align-items: stretch; }
+      .filter-bar select, .filter-bar input, .filter-bar button { width: 100% !important; }
+      .modal-card { padding: 14px; max-height: 88vh; }
+    }
   </style>
+  <link rel='manifest' href='./manifest.json' />
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js');
+    }
+  </script>
+  <meta name='theme-color' content='#059669' />
+  <script src='https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js'></script>
+  <script src='https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'></script>
+  <script src='https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'></script>
 </head>
 <body>
+  <div id='authOverlay' style='position:fixed;inset:0;background:rgba(15,23,42,0.72);display:flex;align-items:center;justify-content:center;padding:16px;z-index:100;'>
+    <div style='background:#fff;border-radius:14px;width:100%;max-width:400px;padding:22px;box-shadow:0 20px 40px rgba(0,0,0,0.25);'>
+      <div style='display:flex;align-items:center;gap:8px;margin-bottom:10px;'>
+        <div class='logo'>M</div>
+        <div>
+          <h3 style='margin:0;font-size:17px;'>Login MalangJualRumah</h3>
+          <div style='font-size:11px;color:#64748b;'>Sinkronisasi Cloud Web &amp; Aplikasi HP</div>
+        </div>
+      </div>
+      <form id='loginForm'>
+        <div class='field'>
+          <label>Email</label>
+          <input id='loginEmail' type='email' required placeholder='email@contoh.com' />
+        </div>
+        <div class='field'>
+          <label>Password</label>
+          <input id='loginPassword' type='password' required placeholder='Password akun Firebase' />
+        </div>
+        <div id='loginError' class='hidden' style='background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;padding:8px 10px;border-radius:8px;font-size:12px;margin-bottom:10px;'></div>
+        <button id='loginSubmitBtn' type='submit' class='btn-primary' style='width:100%;'>Masuk &amp; Sinkronkan Data</button>
+      </form>
+      <div style='margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;font-size:11px;color:#64748b;display:flex;justify-content:space-between;align-items:center;gap:8px;'>
+        <span>Akun dibuat di Firebase &gt; Authentication &gt; Users.</span>
+        <button id='offlineLocalBtn' type='button' class='btn-sm'>Mode Lokal Saja</button>
+      </div>
+    </div>
+  </div>
+
   <header class='topbar'>
     <div class='brand'>
       <div class='logo'>M</div>
@@ -95,6 +183,7 @@
       <button id='exportBtn' class='btn' type='button'>&#8681; Backup JSON</button>
       <button id='settingsBtn' class='btn' type='button' style='border-color:#059669;color:#047857;background:#ecfdf5;'>&#9881; Setting Field</button>
       <button id='resetBtn' class='btn' type='button'>Reset Demo</button>
+            <button id='logoutBtn' class='btn' type='button' style='border-color:#fca5a5;color:#b91c1c;background:#fef2f2;'>Keluar</button>
     </div>
   </header>
 
@@ -1814,6 +1903,169 @@
           if (drop) drop.classList.add('hidden');
         }
       });
+
+
+      // --- Firebase Firestore Cloud Sync ---
+      var FIREBASE_CONFIG = {'apiKey': 'AIzaSyB00611YXe3Wb8ukuS06FnjJgCjQ4ir2so', 'authDomain': 'malangjualrumah-bd9bd.firebaseapp.com', 'projectId': 'malangjualrumah-bd9bd', 'storageBucket': 'malangjualrumah-bd9bd.firebasestorage.app', 'messagingSenderId': '530256282304', 'appId': '1:530256282304:web:8c234fc6e4c1391c172325', 'measurementId': 'G-NPT7EE27VP'};
+      var cloudEnabled = false;
+      var cloudUser = null;
+      var cloudUnsub = null;
+      var isApplyingRemote = false;
+      var localOnlyMode = false;
+      var firestoreDb = null;
+
+      function setCloudStatus(title, desc, isWarn) {
+        var tEl = document.getElementById('appStatusTitle');
+        var dEl = document.getElementById('appStatusDesc');
+        var box = document.getElementById('appStatus');
+        if (tEl) tEl.textContent = title;
+        if (dEl) dEl.textContent = desc;
+        if (box) {
+          box.style.background = isWarn ? '#fffbeb' : '#ecfdf5';
+          box.style.borderColor = isWarn ? '#fde68a' : '#a7f3d0';
+          box.style.color = isWarn ? '#92400e' : '#065f46';
+        }
+      }
+
+      function getUserDocRef() {
+        if (!firestoreDb || !cloudUser) return null;
+        return firestoreDb.collection('mjr_workspaces').doc(cloudUser.uid);
+      }
+
+      function pushToCloud() {
+        if (!cloudEnabled || !cloudUser || isApplyingRemote) return;
+        var docRef = getUserDocRef();
+        if (!docRef) return;
+        setCloudStatus('Menyimpan ke Cloud...', 'Sinkronisasi data ke Firestore.', false);
+        var cleanPayload = JSON.parse(JSON.stringify(db));
+        docRef.set({
+          data: cleanPayload,
+          updatedAt: new Date().toISOString(),
+          ownerEmail: cloudUser.email || ''
+        }, { merge: true }).then(function () {
+          setCloudStatus('Cloud Tersinkron', 'Akun: ' + (cloudUser.email || 'Aktif'), false);
+        }).catch(function (err) {
+          setCloudStatus('Gagal Simpan Cloud', err && err.message ? err.message : 'Cek koneksi/rules', true);
+        });
+      }
+
+      function startCloudListener() {
+        if (cloudUnsub) {
+          cloudUnsub();
+          cloudUnsub = null;
+        }
+        var docRef = getUserDocRef();
+        if (!docRef) return;
+
+        cloudEnabled = true;
+        setCloudStatus('Cloud Aktif', 'Menghubungkan ' + (cloudUser.email || '') + '...', false);
+
+        cloudUnsub = docRef.onSnapshot(function (snap) {
+          if (snap.exists) {
+            var remote = snap.data();
+            if (remote && remote.data && typeof remote.data === 'object') {
+              isApplyingRemote = true;
+              db = Object.assign(JSON.parse(JSON.stringify(initData)), remote.data);
+              if (!db.schemas) db.schemas = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));
+              try { window.localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
+              render();
+              isApplyingRemote = false;
+              setCloudStatus('Cloud Tersinkron', 'Akun: ' + (cloudUser.email || 'Aktif'), false);
+            }
+          } else {
+            // Dokumen belum ada: unggah data lokal saat ini sebagai data awal di cloud
+            pushToCloud();
+          }
+        }, function (err) {
+          setCloudStatus('Mode Cache Lokal', (err && err.message) ? err.message : 'Akses Firestore dibatasi', true);
+        });
+      }
+
+      var origSaveDb = saveDb;
+      saveDb = function () {
+        origSaveDb();
+        if (cloudEnabled && cloudUser && !isApplyingRemote) {
+          pushToCloud();
+        }
+      };
+
+      try {
+        if (window.firebase && FIREBASE_CONFIG.apiKey) {
+          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+          firestoreDb = firebase.firestore();
+
+          firebase.auth().onAuthStateChanged(function (user) {
+            var overlay = document.getElementById('authOverlay');
+            if (user) {
+              cloudUser = user;
+              localOnlyMode = false;
+              if (overlay) overlay.classList.add('hidden');
+              startCloudListener();
+            } else {
+              cloudUser = null;
+              cloudEnabled = false;
+              if (cloudUnsub) { cloudUnsub(); cloudUnsub = null; }
+              if (!localOnlyMode && overlay) overlay.classList.remove('hidden');
+              setCloudStatus('Belum Login Cloud', 'Masuk untuk sinkronisasi HP & Web.', true);
+            }
+          });
+        }
+      } catch (fbErr) {
+        setCloudStatus('Lokal Saja', 'Firebase SDK tidak termuat.', true);
+      }
+
+      var loginForm = document.getElementById('loginForm');
+      if (loginForm) {
+        loginForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var errBox = document.getElementById('loginError');
+          var btn = document.getElementById('loginSubmitBtn');
+          if (errBox) errBox.classList.add('hidden');
+          var email = document.getElementById('loginEmail').value.trim();
+          var pass = document.getElementById('loginPassword').value;
+          if (!firebase || !firebase.auth) return;
+          btn.disabled = true;
+          btn.textContent = 'Memproses...';
+          firebase.auth().signInWithEmailAndPassword(email, pass)
+            .then(function () {
+              btn.disabled = false;
+              btn.textContent = 'Masuk & Sinkronkan Data';
+            })
+            .catch(function (err) {
+              btn.disabled = false;
+              btn.textContent = 'Masuk & Sinkronkan Data';
+              if (errBox) {
+                errBox.textContent = 'Login gagal: ' + (err && err.message ? err.message : 'Periksa email/password.');
+                errBox.classList.remove('hidden');
+              }
+            });
+        });
+      }
+
+      var offlineBtn = document.getElementById('offlineLocalBtn');
+      if (offlineBtn) {
+        offlineBtn.addEventListener('click', function () {
+          localOnlyMode = true;
+          cloudEnabled = false;
+          document.getElementById('authOverlay').classList.add('hidden');
+          setCloudStatus('Mode Lokal Saja', 'Data tersimpan di browser perangkat ini.', true);
+        });
+      }
+
+      var logoutBtn = document.getElementById('logoutBtn');
+      if (logoutBtn) {
+        logoutBtn.addEventListener('click', function () {
+          if (cloudUser && firebase && firebase.auth) {
+            firebase.auth().signOut().then(function () {
+              localOnlyMode = false;
+              document.getElementById('authOverlay').classList.remove('hidden');
+            });
+          } else {
+            localOnlyMode = false;
+            document.getElementById('authOverlay').classList.remove('hidden');
+          }
+        });
+      }
 
       setTab('dashboard');
       render();
