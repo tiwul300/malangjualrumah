@@ -1,0 +1,17 @@
+{
+  "name": "MalangJualRumah CRM",
+  "short_name": "MJR CRM",
+  "start_url": "/malangjualrumah/",
+  "scope": "/malangjualrumah/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#059669",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/609/609803.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
