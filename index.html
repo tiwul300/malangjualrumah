@@ -588,6 +588,31 @@
       }
       migrateUrgencyToProperty();
 
+      function migrateSchemaFields() {
+        if (!db || !db.schemas) return;
+        var menus = ['owner', 'buyer', 'property', 'deal'];
+        menus.forEach(function (m) {
+          var defList = DEFAULT_SCHEMAS[m] || [];
+          if (!Array.isArray(db.schemas[m])) {
+            db.schemas[m] = JSON.parse(JSON.stringify(defList));
+            return;
+          }
+          var existingKeys = {};
+          db.schemas[m].forEach(function (item) {
+            if (item && item.key) existingKeys[item.key] = true;
+          });
+          defList.forEach(function (defItem, idx) {
+            if (!existingKeys[defItem.key]) {
+              var clone = JSON.parse(JSON.stringify(defItem));
+              var insertAt = Math.min(idx, db.schemas[m].length);
+              db.schemas[m].splice(insertAt, 0, clone);
+            }
+          });
+        });
+      }
+
+      migrateSchemaFields();
+
       var qText = '';
       var dragId = null;
       var currentSettingMenu = 'owner';
@@ -2203,6 +2228,7 @@
               db = Object.assign(JSON.parse(JSON.stringify(initData)), remote.data);
               if (!db.schemas) db.schemas = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));
               migrateUrgencyToProperty();
+              migrateSchemaFields();
               try { window.localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
               render();
               isApplyingRemote = false;
