@@ -3,7 +3,7 @@
 <head>
   <meta charset='UTF-8' />
   <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-  <title>MalangJualRumah CRM v12</title>
+  <title>MalangJualRumah CRM v13</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: Arial, sans-serif; background: #f8fafc; color: #0f172a; }
@@ -529,7 +529,11 @@
           { key: 'status', label: 'Status', type: 'select', options: ['Baru', 'Dihubungi', 'Survei', 'Negosiasi', 'Deal', 'No Respon', 'Batal'], required: true, system: true },
           { key: 'matchStatus', label: 'Status Kecocokan Unit', type: 'select', options: ['Menunggu Listing Cocok', 'Sudah Ada Unit Cocok', 'Siap Survei', 'Perlu Revisi Budget/Area'], required: false, system: true },
           { key: 'budget', label: 'Budget (Rp)', type: 'price', required: false, system: true },
-          { key: 'need', label: 'Kriteria', type: 'textarea', required: false, system: true }
+          { key: 'minLandArea', label: 'Luas Tanah Min (m²)', type: 'number', required: false, system: true },
+          { key: 'minBedrooms', label: 'Jumlah Kamar Tidur Min', type: 'number', required: false, system: true },
+          { key: 'facing', label: 'Arah Hadap Dicari', type: 'select', options: ['Bebas / Semua Arah', 'Utara', 'Timur', 'Selatan', 'Barat', 'Timur Laut', 'Tenggara', 'Barat Daya', 'Barat Laut'], required: false, system: true },
+          { key: 'floors', label: 'Jumlah Lantai Dicari', type: 'select', options: ['Bebas', '1 Lantai', '2 Lantai', '3 Lantai', '3+ Lantai'], required: false, system: true },
+          { key: 'need', label: 'Kriteria Tambahan / Catatan', type: 'textarea', required: false, system: true }
         ],
         property: [
           { key: 'title', label: 'Judul Properti', type: 'text', required: true, system: true },
@@ -544,6 +548,11 @@
           { key: 'certificate', label: 'Sertifikat', type: 'select', options: ['SHM', 'AJB', 'Petok D', 'PPJB', 'Strata Title', 'Gabungan'], required: true, system: true },
           { key: 'certificateStatus', label: 'Status Sertifikat', type: 'select', options: ['On Hand', 'Di Bank', 'Di BPR', 'KPR'], required: true, system: true },
           { key: 'price', label: 'Harga (Rp)', type: 'price', required: true, system: true },
+          { key: 'landArea', label: 'Luas Tanah (m²)', type: 'number', required: false, system: true },
+          { key: 'buildingArea', label: 'Luas Bangunan (m²)', type: 'number', required: false, system: true },
+          { key: 'bedrooms', label: 'Jumlah Kamar Tidur', type: 'number', required: false, system: true },
+          { key: 'facing', label: 'Hadap Rumah / Properti', type: 'select', options: ['Tidak Ditentukan', 'Utara', 'Timur', 'Selatan', 'Barat', 'Timur Laut', 'Tenggara', 'Barat Daya', 'Barat Laut'], required: false, system: true },
+          { key: 'floors', label: 'Jumlah Lantai', type: 'select', options: ['1 Lantai', '2 Lantai', '3 Lantai', '3+ Lantai'], required: false, system: true },
           { key: 'specs', label: 'Spesifikasi Lengkap', type: 'textarea', required: true, system: true },
           { key: 'ownerId', label: 'Pemilik Properti (Jika Listing Sendiri)', type: 'owner_select', required: false, system: true },
           { key: 'coAgentId', label: 'Agent Rekanan (Jika Co-Broke Agent Lain)', type: 'coagent_select', required: false, system: true }
@@ -573,12 +582,12 @@
           { id: 'ca1', name: 'Rizal Pratama', phone: '6281234560099', agencyName: 'Partner Malang', notes: 'Co-broke area Lowokwaru & Suhat.' }
         ],
         buyers: [
-          { id: 'b1', name: 'Budi Santoso', phone: '6281298765401', leadSource: 'Rumah123', propertyType: 'Rumah', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-24', lastFollowUpDate: '2026-11-28', nextTask: 'Konfirmasi jam survei lokasi Ijen', followUpDate: TODAY_STR, need: '3 KT area Kota Malang dekat Ijen atau Klojen', budget: 1500000000, status: 'Survei', matchStatus: 'Siap Survei' },
-          { id: 'b2', name: 'Clara Natalia', phone: '6281298765402', leadSource: 'Instagram', propertyType: 'Ruko', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-25', lastFollowUpDate: '2026-11-25', nextTask: 'Kirim rincian simulasi & penawaran harga', followUpDate: '2026-11-26', need: 'Ruko 2 lantai parkir luas area Suhat', budget: 2400000000, status: 'Negosiasi', matchStatus: 'Sudah Ada Unit Cocok' }
+          { id: 'b1', name: 'Budi Santoso', phone: '6281298765401', leadSource: 'Rumah123', propertyType: 'Rumah', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-24', lastFollowUpDate: '2026-11-28', nextTask: 'Konfirmasi jam survei lokasi Ijen', followUpDate: TODAY_STR, need: '3 KT area Kota Malang dekat Ijen atau Klojen', budget: 1500000000, minLandArea: 100, minBedrooms: 3, facing: 'Timur', floors: '1 Lantai', status: 'Survei', matchStatus: 'Siap Survei' },
+          { id: 'b2', name: 'Clara Natalia', phone: '6281298765402', leadSource: 'Instagram', propertyType: 'Ruko', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-25', lastFollowUpDate: '2026-11-25', nextTask: 'Kirim rincian simulasi & penawaran harga', followUpDate: '2026-11-26', need: 'Ruko 2 lantai parkir luas area Suhat', budget: 2400000000, minLandArea: 80, minBedrooms: 0, facing: 'Bebas / Semua Arah', floors: '2 Lantai', status: 'Negosiasi', matchStatus: 'Sudah Ada Unit Cocok' }
         ],
         properties: [
-          { id: 'p1', title: 'Rumah Minimalis Ijen', province: 'Jawa Timur', city: 'Kota Malang', district: 'Klojen', address: 'Jl. Ijen Blok A-12', type: 'Rumah', propertyStatus: 'Jual', urgency: 'Butuh Cepat (BU)', availability: 'Tersedia', sourceType: 'Listing Sendiri', coAgentName: '', certificate: 'SHM', certificateStatus: 'On Hand', price: 1450000000, specs: 'LT 120 / LB 95, 3 KT, 2 KM', ownerId: 'o1' },
-          { id: 'p2', title: 'Ruko 2 Lantai Suhat', province: 'Jawa Timur', city: 'Kota Malang', district: 'Lowokwaru', address: 'Jl. Soekarno Hatta 88', type: 'Ruko', propertyStatus: 'Jual', urgency: 'Harga Pasar', availability: 'Tersedia', sourceType: 'Co-Broke Agent Lain', coAgentId: 'ca1', coAgentName: 'Rizal Pratama (Partner Malang) - 6281234560099', certificate: 'SHM', certificateStatus: 'Di Bank', price: 2300000000, specs: 'LT 90 / LB 160, 2 Lantai', ownerId: '' }
+          { id: 'p1', title: 'Rumah Minimalis Ijen', province: 'Jawa Timur', city: 'Kota Malang', district: 'Klojen', address: 'Jl. Ijen Blok A-12', type: 'Rumah', propertyStatus: 'Jual', urgency: 'Butuh Cepat (BU)', availability: 'Tersedia', sourceType: 'Listing Sendiri', coAgentName: '', certificate: 'SHM', certificateStatus: 'On Hand', price: 1450000000, landArea: 120, buildingArea: 95, bedrooms: 3, facing: 'Timur', floors: '1 Lantai', specs: 'LT 120 / LB 95, 3 KT, 2 KM, Hadap Timur, 1 Lantai', ownerId: 'o1' },
+          { id: 'p2', title: 'Ruko 2 Lantai Suhat', province: 'Jawa Timur', city: 'Kota Malang', district: 'Lowokwaru', address: 'Jl. Soekarno Hatta 88', type: 'Ruko', propertyStatus: 'Jual', urgency: 'Harga Pasar', availability: 'Tersedia', sourceType: 'Co-Broke Agent Lain', coAgentId: 'ca1', coAgentName: 'Rizal Pratama (Partner Malang) - 6281234560099', certificate: 'SHM', certificateStatus: 'Di Bank', price: 2300000000, landArea: 90, buildingArea: 160, bedrooms: 2, facing: 'Selatan', floors: '2 Lantai', specs: 'LT 90 / LB 160, 2 Lantai, Hadap Selatan', ownerId: '' }
         ],
         deals: [
           { id: 'd1', title: 'Pembelian Rumah Ijen - Pak Budi', buyerId: 'b1', propertyId: 'p1', value: 1420000000, commissionPct: 3, coBrokerType: 'Solo (Agency 50% / Agent 50%)', agencySharePct: 50, mySharePct: 100, paymentMethod: 'KPR Bank', stage: 'Survei Lokasi', dealNotes: 'Survei kedua bersama istri.' },
@@ -1008,6 +1017,16 @@
               (loc ? "<div style='font-size:12px;color:#475569;margin-top:4px;'>" + esc(loc) + '</div>' : '') +
               (hasField('property', 'address') ? "<div style='font-size:12px;color:#64748b;'>Alamat: " + esc(p.address || '-') + '</div>' : '') +
               (hasField('property', 'certificate') ? "<div class='tag'>Sertifikat: " + esc(p.certificate || '-') + ' (' + esc(p.certificateStatus || '-') + ')</div>' : '') +
+              (function () {
+                var ps = getNormalizedPropSpecs(p);
+                var chips = [];
+                if (ps.landArea > 0) chips.push('LT ' + ps.landArea + 'm²');
+                if (ps.buildingArea > 0) chips.push('LB ' + ps.buildingArea + 'm²');
+                if (ps.bedrooms > 0) chips.push(ps.bedrooms + ' KT');
+                if (ps.facing) chips.push('Hadap ' + ps.facing);
+                if (ps.floors) chips.push(ps.floors);
+                return chips.length ? "<div style='margin-top:5px;'>" + chips.map(function (c) { return "<span class='tag tag-blue'>" + esc(c) + '</span>'; }).join('') + '</div>' : '';
+              })() +
               (hasField('property', 'specs') ? "<div style='font-size:12px;margin-top:6px;white-space:pre-line;'>" + esc(p.specs || '') + '</div>' : '') +
               customHtml +
             '</div>' +
@@ -1071,6 +1090,15 @@
             '<td><b>' + esc(b.name) + "</b><div style='font-size:12px;color:#64748b;'>" + esc(b.phone) + "</div><span class='tag'>" + esc(b.leadSource || '-') + '</span></td>' +
             '<td><b>' + esc(b.seekMode || 'Beli') + ' ' + esc(b.propertyType || 'Rumah') + '</b>' +
               (b.preferredCity ? " <span class='tag'>" + esc(b.preferredCity) + '</span>' : '') +
+              (function () {
+                var bc = getNormalizedBuyerCriteria(b);
+                var tags = [];
+                if (bc.minLandArea > 0) tags.push('LT ≥ ' + bc.minLandArea + 'm²');
+                if (bc.minBedrooms > 0) tags.push('KT ≥ ' + bc.minBedrooms);
+                if (bc.facing) tags.push('Hadap ' + bc.facing);
+                if (bc.floors) tags.push(bc.floors);
+                return tags.length ? "<div style='margin-top:3px;'>" + tags.map(function (t) { return "<span class='tag tag-blue'>" + esc(t) + '</span>'; }).join('') + '</div>' : '';
+              })() +
               "<div style='white-space:pre-line;margin-top:2px;'>" + esc(b.need || '-') + "</div><div style='font-weight:700;color:#059669;'>Budget: " + budgetText + '</div></td>' +
             "<td style='font-size:12px;'>" +
               "<div>Masuk: " + esc(b.entryDate || '-') + '</div>' +
@@ -1134,6 +1162,167 @@
       }
 
       // 1. FITUR PENCOCOKAN CEPAT (MATCHING ENGINE)
+      function extractSpecsFromText(txt) {
+        var s = String(txt || '');
+        var res = { landArea: 0, buildingArea: 0, bedrooms: 0, facing: '', floors: '' };
+        var mLt = s.match(/(?:lt|luas\s*tanah)\s*[:=]?\s*(\d+(?:[.,]\d+)?)/i);
+        if (mLt) res.landArea = Number(mLt[1].replace(',', '.'));
+        var mLb = s.match(/(?:lb|luas\s*bangunan)\s*[:=]?\s*(\d+(?:[.,]\d+)?)/i);
+        if (mLb) res.buildingArea = Number(mLb[1].replace(',', '.'));
+        var mKt = s.match(/(?:kt|kamar\s*tidur|k\.\s*tidur)\s*[:=]?\s*(\d+)/i);
+        if (mKt) res.bedrooms = Number(mKt[1]);
+        var mFl = s.match(/(?:(\d+)\s*lantai|lantai\s*(\d+))/i);
+        if (mFl) {
+          var fNum = Number(mFl[1] || mFl[2]);
+          if (fNum >= 3) res.floors = '3 Lantai';
+          else if (fNum === 2) res.floors = '2 Lantai';
+          else if (fNum === 1) res.floors = '1 Lantai';
+        }
+        var facingMap = [
+          { re: /hadap\s*timur\s*laut/i, v: 'Timur Laut' },
+          { re: /hadap\s*tenggara/i, v: 'Tenggara' },
+          { re: /hadap\s*barat\s*daya/i, v: 'Barat Daya' },
+          { re: /hadap\s*barat\s*laut/i, v: 'Barat Laut' },
+          { re: /hadap\s*utara|\bhdp\s*utara\b/i, v: 'Utara' },
+          { re: /hadap\s*timur|\bhdp\s*timur\b/i, v: 'Timur' },
+          { re: /hadap\s*selatan|\bhdp\s*selatan\b/i, v: 'Selatan' },
+          { re: /hadap\s*barat|\bhdp\s*barat\b/i, v: 'Barat' }
+        ];
+        for (var i = 0; i < facingMap.length; i++) {
+          if (facingMap[i].re.test(s)) { res.facing = facingMap[i].v; break; }
+        }
+        return res;
+      }
+
+      function getNormalizedPropSpecs(p) {
+        var parsed = extractSpecsFromText(p.specs);
+        return {
+          landArea: Number(p.landArea || 0) || parsed.landArea,
+          buildingArea: Number(p.buildingArea || 0) || parsed.buildingArea,
+          bedrooms: Number(p.bedrooms || 0) || parsed.bedrooms,
+          facing: (p.facing && p.facing !== 'Tidak Ditentukan') ? p.facing : parsed.facing,
+          floors: p.floors || parsed.floors
+        };
+      }
+
+      function getNormalizedBuyerCriteria(b) {
+        var parsed = extractSpecsFromText(b.need);
+        return {
+          minLandArea: Number(b.minLandArea || 0) || parsed.landArea,
+          minBedrooms: Number(b.minBedrooms || 0) || parsed.bedrooms,
+          facing: (b.facing && b.facing !== 'Bebas / Semua Arah') ? b.facing : parsed.facing,
+          floors: (b.floors && b.floors !== 'Bebas') ? b.floors : parsed.floors
+        };
+      }
+
+      function scorePropertyForBuyer(p, b) {
+        var targetMode = b.seekMode === 'Sewa' ? 'Sewa' : 'Jual';
+        var budget = Number(b.budget || 0);
+        var prefCity = String(b.preferredCity || '').toLowerCase().trim();
+        var crit = getNormalizedBuyerCriteria(b);
+        var pSpec = getNormalizedPropSpecs(p);
+
+        var score = 0;
+        var reasons = [];
+        var warnings = [];
+
+        if (p.type === b.propertyType) {
+          score += 25;
+          reasons.push('Tipe ' + p.type);
+        } else {
+          warnings.push('Tipe ' + p.type + ' (cari ' + (b.propertyType || '-') + ')');
+        }
+
+        if ((p.propertyStatus || 'Jual') === targetMode) {
+          score += 15;
+          reasons.push(targetMode);
+        }
+
+        if (budget > 0) {
+          if (Number(p.price) <= budget) {
+            score += 20;
+            reasons.push('Masuk budget');
+          } else if (Number(p.price) <= budget * 1.15) {
+            score += 10;
+            reasons.push('Mendekati budget (+15%)');
+          } else {
+            warnings.push('Di atas budget (' + rp(p.price) + ')');
+          }
+        } else {
+          score += 10;
+        }
+
+        if (prefCity) {
+          if ([p.city, p.district, p.address].join(' ').toLowerCase().indexOf(prefCity) !== -1) {
+            score += 10;
+            reasons.push('Area ' + (p.district || p.city));
+          } else {
+            warnings.push('Area ' + [p.district, p.city].filter(Boolean).join(', '));
+          }
+        } else {
+          score += 5;
+        }
+
+        if (crit.minLandArea > 0) {
+          if (pSpec.landArea >= crit.minLandArea) {
+            score += 10;
+            reasons.push('LT ' + pSpec.landArea + 'm² (min ' + crit.minLandArea + 'm²)');
+          } else if (pSpec.landArea > 0) {
+            warnings.push('LT ' + pSpec.landArea + 'm² < min ' + crit.minLandArea + 'm²');
+          } else {
+            warnings.push('LT belum tercatat (min ' + crit.minLandArea + 'm²)');
+          }
+        } else {
+          score += 5;
+        }
+
+        if (crit.minBedrooms > 0) {
+          if (pSpec.bedrooms >= crit.minBedrooms) {
+            score += 10;
+            reasons.push(pSpec.bedrooms + ' KT (min ' + crit.minBedrooms + ')');
+          } else if (pSpec.bedrooms > 0) {
+            warnings.push(pSpec.bedrooms + ' KT < min ' + crit.minBedrooms);
+          } else {
+            warnings.push('KT belum tercatat (min ' + crit.minBedrooms + ')');
+          }
+        } else {
+          score += 5;
+        }
+
+        if (crit.facing) {
+          if (pSpec.facing && pSpec.facing.toLowerCase() === crit.facing.toLowerCase()) {
+            score += 5;
+            reasons.push('Hadap ' + pSpec.facing);
+          } else if (pSpec.facing) {
+            warnings.push('Hadap ' + pSpec.facing + ' (cari ' + crit.facing + ')');
+          } else {
+            warnings.push('Arah hadap belum tercatat');
+          }
+        } else {
+          score += 3;
+        }
+
+        if (crit.floors) {
+          if (pSpec.floors && pSpec.floors === crit.floors) {
+            score += 5;
+            reasons.push(pSpec.floors);
+          } else if (pSpec.floors) {
+            warnings.push(pSpec.floors + ' (cari ' + crit.floors + ')');
+          } else {
+            warnings.push('Jml lantai belum tercatat');
+          }
+        } else {
+          score += 2;
+        }
+
+        return { prop: p, score: Math.min(100, score), reasons: reasons, warnings: warnings, pSpec: pSpec, crit: crit };
+      }
+
+      function scoreBuyerForProperty(b, p) {
+        var res = scorePropertyForBuyer(p, b);
+        return { buyer: b, score: res.score, reasons: res.reasons, warnings: res.warnings, pSpec: res.pSpec, crit: res.crit };
+      }
+
       function openMatchBuyerModal(buyerId) {
         var b = db.buyers.find(function (x) { return x.id === buyerId; });
         if (!b) return;
@@ -1141,62 +1330,91 @@
         var t = document.getElementById('modalTitle');
         var wrap = document.getElementById('modalBodyWrap');
 
-        t.textContent = 'Pencocokan Unit untuk: ' + b.name;
-        var targetMode = b.seekMode === 'Sewa' ? 'Sewa' : 'Jual';
+        t.textContent = 'Pencocokan Detail Unit untuk: ' + b.name;
         var budget = Number(b.budget || 0);
-        var prefCity = String(b.preferredCity || '').toLowerCase().trim();
+        var crit = getNormalizedBuyerCriteria(b);
 
-        var scored = db.properties.filter(function (p) {
+        var critSummaryParts = [
+          (b.seekMode || 'Beli') + ' ' + (b.propertyType || '-'),
+          b.preferredCity ? 'Area: <b>' + esc(b.preferredCity) + '</b>' : '',
+          budget > 0 ? 'Budget: <b>' + rp(budget) + '</b>' : 'Budget: Bebas',
+          crit.minLandArea > 0 ? 'LT Min: <b>' + crit.minLandArea + 'm²</b>' : '',
+          crit.minBedrooms > 0 ? 'KT Min: <b>' + crit.minBedrooms + '</b>' : '',
+          crit.facing ? 'Hadap: <b>' + esc(crit.facing) + '</b>' : '',
+          crit.floors ? 'Lantai: <b>' + esc(crit.floors) + '</b>' : ''
+        ].filter(Boolean);
+
+        var allScored = db.properties.filter(function (p) {
           return (p.availability || 'Tersedia') === 'Tersedia';
         }).map(function (p) {
-          var score = 0;
-          var reasons = [];
-          if (p.type === b.propertyType) { score += 40; reasons.push('Tipe ' + p.type + ' cocok'); }
-          if ((p.propertyStatus || 'Jual') === targetMode) { score += 25; reasons.push('Status ' + targetMode); }
-          if (budget > 0) {
-            if (Number(p.price) <= budget) { score += 25; reasons.push('Masuk budget'); }
-            else if (Number(p.price) <= budget * 1.15) { score += 12; reasons.push('Mendekati budget (+15%)'); }
-          } else {
-            score += 10;
-          }
-          if (prefCity && [p.city, p.district, p.address].join(' ').toLowerCase().indexOf(prefCity) !== -1) {
-            score += 10;
-            reasons.push('Area ' + p.city);
-          }
-          return { prop: p, score: score, reasons: reasons };
-        }).filter(function (item) {
-          return item.score >= 25;
+          var s = scorePropertyForBuyer(p, b);
+          s.strictPass = s.warnings.length === 0;
+          return s;
         }).sort(function (a, c) {
+          if (a.strictPass !== c.strictPass) return a.strictPass ? -1 : 1;
           return c.score - a.score;
         });
 
+        function renderBuyerMatchList(strictOnly) {
+          var items = allScored.filter(function (it) {
+            if (strictOnly) return it.strictPass;
+            return it.score >= 25;
+          });
+          if (!items.length) {
+            return "<div style='color:#64748b;font-size:13px;padding:12px 0;'>" +
+              (strictOnly
+                ? 'Belum ada unit yang memenuhi 100% semua kriteria (LT, KT, Hadap, Lantai, Area & Budget) sekaligus. Matikan centang <b>Wajib sesuai semua spek</b> untuk melihat kandidat terdekat.'
+                : 'Belum ada unit tersedia yang cocok dengan kriteria leads ini.') +
+              '</div>';
+          }
+          return items.map(function (item) {
+            var p = item.prop;
+            var ps = item.pSpec;
+            var specLine = [
+              ps.landArea > 0 ? 'LT ' + ps.landArea + 'm²' : '',
+              ps.buildingArea > 0 ? 'LB ' + ps.buildingArea + 'm²' : '',
+              ps.bedrooms > 0 ? ps.bedrooms + ' KT' : '',
+              ps.facing ? 'Hadap ' + ps.facing : '',
+              ps.floors ? ps.floors : ''
+            ].filter(Boolean).join(' • ');
+            var waText = 'Halo ' + b.name + ', ada rekomendasi ' + p.type + ' (' + p.title + ') di ' + [p.district, p.city].filter(Boolean).join(', ') + ' harga ' + rp(p.price) + (specLine ? '. Spek: ' + specLine : '') + (p.specs ? ' (' + p.specs + ')' : '') + '. Apakah berminat survei?';
+            return "<div class='match-item'>" +
+              "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;'>" +
+                '<b>' + esc(p.title) + '</b>' +
+                "<span class='match-score'>" + (item.strictPass ? '100% Pas • ' : '') + 'Skor ' + item.score + '%</span>' +
+              '</div>' +
+              "<div style='font-size:12px;color:#475569;margin-top:3px;'>" + esc([p.district, p.city].filter(Boolean).join(', ')) + ' &bull; <b style="color:#059669;">' + rp(p.price) + '</b></div>' +
+              (specLine ? "<div style='font-size:12px;color:#0f172a;font-weight:600;margin-top:3px;'>" + esc(specLine) + '</div>' : '') +
+              (p.specs ? "<div style='font-size:11px;color:#64748b;margin-top:2px;'>" + esc(p.specs) + '</div>' : '') +
+              "<div style='margin-top:5px;'>" +
+                item.reasons.map(function (r) { return "<span class='tag tag-green'>" + esc(r) + '</span>'; }).join('') +
+                item.warnings.map(function (w) { return "<span class='tag tag-amber'>" + esc(w) + '</span>'; }).join('') +
+              '</div>' +
+              "<div class='act-group' style='margin-top:8px;'>" +
+                "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(b.phone, waText) + "'>Tawarkan via WA</a>" +
+                "<button type='button' class='btn-sm btn-edit' data-quick-deal-buyer='" + b.id + "' data-quick-deal-prop='" + p.id + "'>+ Buat Transaksi</button>" +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+
+        var hasAnySpecCriteria = !!(crit.minLandArea > 0 || crit.minBedrooms > 0 || crit.facing || crit.floors || b.preferredCity || budget > 0);
         var headerInfo =
-          "<div style='background:#f1f5f9;padding:10px;border-radius:8px;margin-bottom:12px;font-size:12px;'>" +
-            '<b>Kriteria Leads:</b> ' + esc(b.seekMode || 'Beli') + ' ' + esc(b.propertyType || '-') +
-            (b.preferredCity ? ' &bull; Area: <b>' + esc(b.preferredCity) + '</b>' : '') +
-            ' &bull; Budget: <b>' + (budget > 0 ? rp(budget) : 'Bebas') + '</b>' +
+          "<div style='background:#f1f5f9;padding:10px;border-radius:8px;margin-bottom:10px;font-size:12px;'>" +
+            '<div><b>Kriteria Leads:</b> ' + critSummaryParts.join(' &bull; ') + '</div>' +
             (b.need ? "<div style='margin-top:4px;color:#475569;'>Catatan: " + esc(b.need) + '</div>' : '') +
+            (hasAnySpecCriteria
+              ? "<label style='display:flex;align-items:center;gap:6px;margin-top:8px;font-weight:700;color:#047857;cursor:pointer;'><input type='checkbox' id='strictMatchToggle' /> Wajib sesuai semua spek & kriteria tanpa selisih (100% cocok)</label>"
+              : '') +
           '</div>';
 
-        var listHtml = scored.length ? scored.map(function (item) {
-          var p = item.prop;
-          var waText = 'Halo ' + b.name + ', ada rekomendasi ' + p.type + ' (' + p.title + ') di ' + [p.district, p.city].filter(Boolean).join(', ') + ' harga ' + rp(p.price) + '. Spek: ' + (p.specs || '-') + '. Apakah berminat survei?';
-          return "<div class='match-item'>" +
-            "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
-              '<b>' + esc(p.title) + '</b>' +
-              "<span class='match-score'>Cocok " + item.score + '%</span>' +
-            '</div>' +
-            "<div style='font-size:12px;color:#475569;margin-top:3px;'>" + esc([p.district, p.city].filter(Boolean).join(', ')) + ' &bull; <b style="color:#059669;">' + rp(p.price) + '</b></div>' +
-            "<div style='font-size:11px;color:#64748b;margin-top:2px;'>" + esc(p.specs || '') + '</div>' +
-            "<div style='margin-top:4px;'>" + item.reasons.map(function (r) { return "<span class='tag tag-green'>" + esc(r) + '</span>'; }).join('') + '</div>' +
-            "<div class='act-group' style='margin-top:8px;'>" +
-              "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(b.phone, waText) + "'>Tawarkan via WA</a>" +
-              "<button type='button' class='btn-sm btn-edit' data-quick-deal-buyer='" + b.id + "' data-quick-deal-prop='" + p.id + "'>+ Buat Transaksi</button>" +
-            '</div>' +
-          '</div>';
-        }).join('') : "<div style='color:#64748b;font-size:13px;padding:10px 0;'>Belum ada unit tersedia yang cocok dengan tipe/budget leads ini.</div>";
-
-        wrap.innerHTML = headerInfo + listHtml;
+        wrap.innerHTML = headerInfo + "<div id='matchResultsContainer'>" + renderBuyerMatchList(false) + '</div>';
+        var toggleEl = document.getElementById('strictMatchToggle');
+        if (toggleEl) {
+          toggleEl.addEventListener('change', function () {
+            document.getElementById('matchResultsContainer').innerHTML = renderBuyerMatchList(this.checked);
+          });
+        }
         bg.classList.remove('hidden');
       }
 
@@ -1208,27 +1426,21 @@
         var wrap = document.getElementById('modalBodyWrap');
 
         t.textContent = 'Leads Cocok untuk: ' + p.title;
-        var targetSeek = (p.propertyStatus || 'Jual') === 'Sewa' ? 'Sewa' : 'Beli';
+        var pSpec = getNormalizedPropSpecs(p);
+        var propSpecLine = [
+          p.type + ' (' + (p.propertyStatus || 'Jual') + ')',
+          [p.district, p.city].filter(Boolean).join(', '),
+          '<b style="color:#059669;">' + rp(p.price) + '</b>',
+          pSpec.landArea > 0 ? 'LT ' + pSpec.landArea + 'm²' : '',
+          pSpec.bedrooms > 0 ? pSpec.bedrooms + ' KT' : '',
+          pSpec.facing ? 'Hadap ' + pSpec.facing : '',
+          pSpec.floors ? pSpec.floors : ''
+        ].filter(Boolean).join(' &bull; ');
 
         var scored = db.buyers.filter(function (b) {
           return ['Deal', 'Batal'].indexOf(b.status) === -1;
         }).map(function (b) {
-          var score = 0;
-          var reasons = [];
-          if (b.propertyType === p.type) { score += 40; reasons.push('Cari ' + b.propertyType); }
-          if ((b.seekMode || 'Beli') === targetSeek) { score += 25; reasons.push('Mode ' + targetSeek); }
-          var budget = Number(b.budget || 0);
-          if (budget > 0) {
-            if (budget >= Number(p.price)) { score += 25; reasons.push('Budget cukup (' + rp(budget) + ')'); }
-            else if (budget >= Number(p.price) * 0.85) { score += 12; reasons.push('Budget mendekati'); }
-          } else {
-            score += 10;
-          }
-          if (b.preferredCity && [p.city, p.district, p.address].join(' ').toLowerCase().indexOf(b.preferredCity.toLowerCase()) !== -1) {
-            score += 10;
-            reasons.push('Area sesuai');
-          }
-          return { buyer: b, score: score, reasons: reasons };
+          return scoreBuyerForProperty(b, p);
         }).filter(function (item) {
           return item.score >= 25;
         }).sort(function (a, c) {
@@ -1237,19 +1449,22 @@
 
         var headerInfo =
           "<div style='background:#f1f5f9;padding:10px;border-radius:8px;margin-bottom:12px;font-size:12px;'>" +
-            '<b>Info Unit:</b> ' + esc(p.type) + ' (' + esc(p.propertyStatus || 'Jual') + ') &bull; ' + esc(p.city || '') + ' &bull; <b style="color:#059669;">' + rp(p.price) + '</b>' +
+            '<b>Info Unit:</b> ' + propSpecLine +
           '</div>';
 
         var listHtml = scored.length ? scored.map(function (item) {
           var b = item.buyer;
           var waText = 'Halo ' + b.name + ', kami punya unit ' + p.type + ' baru: ' + p.title + ' di ' + [p.district, p.city].filter(Boolean).join(', ') + ', harga ' + rp(p.price) + '. Mau dijadwalkan survei?';
           return "<div class='match-item'>" +
-            "<div style='display:flex;justify-content:space-between;align-items:center;'>" +
+            "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;'>" +
               '<b>' + esc(b.name) + ' <span style="font-weight:400;color:#64748b;">(' + esc(b.status) + ')</span></b>' +
-              "<span class='match-score'>Cocok " + item.score + '%</span>' +
+              "<span class='match-score'>Skor " + item.score + '%</span>' +
             '</div>' +
-            "<div style='font-size:12px;color:#475569;margin-top:3px;'>Budget: <b>" + (Number(b.budget) > 0 ? rp(b.budget) : '-') + '</b> &bull; ' + esc(b.need || '') + '</div>' +
-            "<div style='margin-top:4px;'>" + item.reasons.map(function (r) { return "<span class='tag tag-green'>" + esc(r) + '</span>'; }).join('') + '</div>' +
+            "<div style='font-size:12px;color:#475569;margin-top:3px;'>Budget: <b>" + (Number(b.budget) > 0 ? rp(b.budget) : '-') + '</b>' + (b.need ? ' &bull; ' + esc(b.need) : '') + '</div>' +
+            "<div style='margin-top:5px;'>" +
+              item.reasons.map(function (r) { return "<span class='tag tag-green'>" + esc(r) + '</span>'; }).join('') +
+              item.warnings.map(function (w) { return "<span class='tag tag-amber'>" + esc(w) + '</span>'; }).join('') +
+            '</div>' +
             "<div class='act-group' style='margin-top:8px;'>" +
               "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(b.phone, waText) + "'>Tawarkan via WA</a>" +
               "<button type='button' class='btn-sm btn-edit' data-quick-deal-buyer='" + b.id + "' data-quick-deal-prop='" + p.id + "'>+ Buat Transaksi</button>" +
