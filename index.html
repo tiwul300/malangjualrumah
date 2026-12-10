@@ -3,7 +3,7 @@
 <head>
   <meta charset='UTF-8' />
   <meta name='viewport' content='width=device-width, initial-scale=1.0' />
-  <title>MalangJualRumah CRM v8</title>
+  <title>MalangJualRumah CRM v12</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; font-family: Arial, sans-serif; background: #f8fafc; color: #0f172a; }
@@ -291,6 +291,11 @@
             <option value='Tersedia'>Tersedia</option>
             <option value='Terjual / Tersewa'>Terjual / Tersewa</option>
           </select>
+          <select id='fPropSource'>
+            <option value=''>Semua Sumber Listing</option>
+            <option value='Listing Sendiri'>Listing Sendiri</option>
+            <option value='Co-Broke Agent Lain'>Co-Broke Agent Lain</option>
+          </select>
           <select id='fPropCity'>
             <option value=''>Semua Kota/Kab</option>
           </select>
@@ -389,6 +394,30 @@
             </thead>
             <tbody id='settingsBody'></tbody>
           </table>
+        </div>
+
+        <div class='card' style='margin-top:18px;'>
+          <div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;'>
+            <div>
+              <h3 style='margin:0;'>Daftar Agent Rekanan (Co-Broke)</h3>
+              <div style='font-size:12px;color:#64748b;'>Kelola kontak agent rekanan agar sinkron saat pilih <b>Sumber Listing: Co-Broke Agent Lain</b> di form Tambah Property.</div>
+            </div>
+            <button type='button' id='addCoAgentBtn' class='btn-primary'>+ Tambah Agent Rekanan</button>
+          </div>
+          <div class='table-wrap'>
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama Agent</th>
+                  <th>No. WhatsApp</th>
+                  <th>Kantor / Area</th>
+                  <th>Catatan</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id='coAgentsBody'></tbody>
+            </table>
+          </div>
         </div>
       </section>
     </main>
@@ -508,13 +537,16 @@
           { key: 'propertyStatus', label: 'Status Property', type: 'select', options: ['Jual', 'Sewa'], required: true, system: true },
           { key: 'urgency', label: 'Urgensi', type: 'select', options: ['Butuh Cepat (BU)', 'Harga Pasar', 'Overprice'], required: true, system: true },
           { key: 'availability', label: 'Ketersediaan Unit', type: 'select', options: ['Tersedia', 'Terjual / Tersewa'], required: true, system: true },
+          { key: 'sourceType', label: 'Sumber Listing', type: 'select', options: ['Listing Sendiri', 'Co-Broke Agent Lain'], required: true, system: true },
+          { key: 'coAgentName', label: 'Nama & WA Agent Rekanan', type: 'text', required: false, system: true },
           { key: 'location', label: 'Wilayah (Provinsi / Kota / Kecamatan)', type: 'location', required: true, system: true },
           { key: 'address', label: 'Alamat Lengkap', type: 'textarea', required: true, system: true },
           { key: 'certificate', label: 'Sertifikat', type: 'select', options: ['SHM', 'AJB', 'Petok D', 'PPJB', 'Strata Title', 'Gabungan'], required: true, system: true },
           { key: 'certificateStatus', label: 'Status Sertifikat', type: 'select', options: ['On Hand', 'Di Bank', 'Di BPR', 'KPR'], required: true, system: true },
           { key: 'price', label: 'Harga (Rp)', type: 'price', required: true, system: true },
           { key: 'specs', label: 'Spesifikasi Lengkap', type: 'textarea', required: true, system: true },
-          { key: 'ownerId', label: 'Pemilik Properti', type: 'owner_select', required: true, system: true }
+          { key: 'ownerId', label: 'Pemilik Properti (Jika Listing Sendiri)', type: 'owner_select', required: false, system: true },
+          { key: 'coAgentId', label: 'Agent Rekanan (Jika Co-Broke Agent Lain)', type: 'coagent_select', required: false, system: true }
         ],
         deal: [
           { key: 'title', label: 'Nama Transaksi', type: 'text', required: true, system: true },
@@ -522,8 +554,9 @@
           { key: 'propertyId', label: 'Properti', type: 'property_select', required: true, system: true },
           { key: 'value', label: 'Nilai Deal / Kesepakatan (Rp)', type: 'price', required: true, system: true },
           { key: 'commissionPct', label: 'Komisi Total (%)', type: 'number', required: true, system: true },
-          { key: 'coBrokerType', label: 'Skema Komisi', type: 'select', options: ['Solo (100% Milik Sendiri)', 'Co-Broking 50:50', 'Co-Broking Custom'], required: true, system: true },
-          { key: 'mySharePct', label: 'Porsi Komisi Saya (% dari Total Komisi)', type: 'number', required: true, system: true },
+          { key: 'coBrokerType', label: 'Skema Komisi', type: 'select', options: ['Solo (Agency 50% / Agent 50%)', 'Co-Broking (Agency 50% / Sisa 50:50)', 'Custom Split'], required: true, system: true },
+          { key: 'agencySharePct', label: 'Potongan Kantor / Agency (%)', type: 'number', required: true, system: true },
+          { key: 'mySharePct', label: 'Porsi Saya dari Sisa Komisi (%)', type: 'number', required: true, system: true },
           { key: 'paymentMethod', label: 'Metode Pembayaran', type: 'select', options: ['Cash Keras', 'KPR Bank', 'Cash Bertahap / Inhouse', 'Sewa Tahunan'], required: false, system: true },
           { key: 'stage', label: 'Tahap Pipeline', type: 'select', options: ['Prospek Baru', 'Survei Lokasi', 'Negosiasi / NUP', 'Proses KPR / Akad', 'Closing'], required: true, system: true },
           { key: 'dealNotes', label: 'Detail / Catatan Transaksi', type: 'textarea', required: false, system: true }
@@ -536,17 +569,20 @@
           { id: 'o1', name: 'H. Hendra Wijaya', phone: '6281234567801', leadSource: 'FSBO', status: 'Jual', role: 'Pemilik Langsung', commission: 3, contract: 'Exclusive Listing', notes: 'SHM on hand.' },
           { id: 'o2', name: 'Ibu Ratna Kusuma', phone: '6281234567802', leadSource: 'Teman', status: 'Jual', role: 'Kuasa Jual', commission: 2.5, contract: 'Open Listing', notes: 'Konfirmasi H-1.' }
         ],
+        coAgents: [
+          { id: 'ca1', name: 'Rizal Pratama', phone: '6281234560099', agencyName: 'Partner Malang', notes: 'Co-broke area Lowokwaru & Suhat.' }
+        ],
         buyers: [
           { id: 'b1', name: 'Budi Santoso', phone: '6281298765401', leadSource: 'Rumah123', propertyType: 'Rumah', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-24', lastFollowUpDate: '2026-11-28', nextTask: 'Konfirmasi jam survei lokasi Ijen', followUpDate: TODAY_STR, need: '3 KT area Kota Malang dekat Ijen atau Klojen', budget: 1500000000, status: 'Survei', matchStatus: 'Siap Survei' },
           { id: 'b2', name: 'Clara Natalia', phone: '6281298765402', leadSource: 'Instagram', propertyType: 'Ruko', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-25', lastFollowUpDate: '2026-11-25', nextTask: 'Kirim rincian simulasi & penawaran harga', followUpDate: '2026-11-26', need: 'Ruko 2 lantai parkir luas area Suhat', budget: 2400000000, status: 'Negosiasi', matchStatus: 'Sudah Ada Unit Cocok' }
         ],
         properties: [
-          { id: 'p1', title: 'Rumah Minimalis Ijen', province: 'Jawa Timur', city: 'Kota Malang', district: 'Klojen', address: 'Jl. Ijen Blok A-12', type: 'Rumah', propertyStatus: 'Jual', urgency: 'Butuh Cepat (BU)', availability: 'Tersedia', certificate: 'SHM', certificateStatus: 'On Hand', price: 1450000000, specs: 'LT 120 / LB 95, 3 KT, 2 KM', ownerId: 'o1' },
-          { id: 'p2', title: 'Ruko 2 Lantai Suhat', province: 'Jawa Timur', city: 'Kota Malang', district: 'Lowokwaru', address: 'Jl. Soekarno Hatta 88', type: 'Ruko', propertyStatus: 'Jual', urgency: 'Harga Pasar', availability: 'Tersedia', certificate: 'SHM', certificateStatus: 'Di Bank', price: 2300000000, specs: 'LT 90 / LB 160, 2 Lantai', ownerId: 'o2' }
+          { id: 'p1', title: 'Rumah Minimalis Ijen', province: 'Jawa Timur', city: 'Kota Malang', district: 'Klojen', address: 'Jl. Ijen Blok A-12', type: 'Rumah', propertyStatus: 'Jual', urgency: 'Butuh Cepat (BU)', availability: 'Tersedia', sourceType: 'Listing Sendiri', coAgentName: '', certificate: 'SHM', certificateStatus: 'On Hand', price: 1450000000, specs: 'LT 120 / LB 95, 3 KT, 2 KM', ownerId: 'o1' },
+          { id: 'p2', title: 'Ruko 2 Lantai Suhat', province: 'Jawa Timur', city: 'Kota Malang', district: 'Lowokwaru', address: 'Jl. Soekarno Hatta 88', type: 'Ruko', propertyStatus: 'Jual', urgency: 'Harga Pasar', availability: 'Tersedia', sourceType: 'Co-Broke Agent Lain', coAgentId: 'ca1', coAgentName: 'Rizal Pratama (Partner Malang) - 6281234560099', certificate: 'SHM', certificateStatus: 'Di Bank', price: 2300000000, specs: 'LT 90 / LB 160, 2 Lantai', ownerId: '' }
         ],
         deals: [
-          { id: 'd1', title: 'Pembelian Rumah Ijen - Pak Budi', buyerId: 'b1', propertyId: 'p1', value: 1420000000, commissionPct: 3, coBrokerType: 'Solo (100% Milik Sendiri)', mySharePct: 100, paymentMethod: 'KPR Bank', stage: 'Survei Lokasi', dealNotes: 'Survei kedua bersama istri.' },
-          { id: 'd2', title: 'Akuisisi Ruko Suhat - Bu Clara', buyerId: 'b2', propertyId: 'p2', value: 2250000000, commissionPct: 2.5, coBrokerType: 'Co-Broking 50:50', mySharePct: 50, paymentMethod: 'Cash Keras', stage: 'Negosiasi / NUP', dealNotes: 'Tawar di 2,25M bersih.' }
+          { id: 'd1', title: 'Pembelian Rumah Ijen - Pak Budi', buyerId: 'b1', propertyId: 'p1', value: 1420000000, commissionPct: 3, coBrokerType: 'Solo (Agency 50% / Agent 50%)', agencySharePct: 50, mySharePct: 100, paymentMethod: 'KPR Bank', stage: 'Survei Lokasi', dealNotes: 'Survei kedua bersama istri.' },
+          { id: 'd2', title: 'Akuisisi Ruko Suhat - Bu Clara', buyerId: 'b2', propertyId: 'p2', value: 2250000000, commissionPct: 2.5, coBrokerType: 'Co-Broking (Agency 50% / Sisa 50:50)', agencySharePct: 50, mySharePct: 50, paymentMethod: 'Cash Keras', stage: 'Negosiasi / NUP', dealNotes: 'Tawar di 2,25M bersih.' }
         ],
         activities: [
           { id: 'a1', text: 'Jadwal survei lokasi bersama Pak Budi.', time: 'Hari ini' }
@@ -560,6 +596,7 @@
           var parsed = JSON.parse(saved);
           db = Object.assign(JSON.parse(JSON.stringify(initData)), parsed);
           if (!db.schemas) db.schemas = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));
+          if (!Array.isArray(db.coAgents)) db.coAgents = JSON.parse(JSON.stringify(initData.coAgents));
         }
       } catch (err) {}
 
@@ -702,19 +739,25 @@
         render();
       }
 
-      // Perhitungan komisi detail per transaksi
+      // Perhitungan komisi detail: Komisi Kotor -> Kantor/Agency -> Sisa -> Porsi Saya
       function calcDealCommission(deal) {
         var prop = db.properties.find(function (p) { return p.id === deal.propertyId; });
         var own = prop ? db.owners.find(function (o) { return o.id === prop.ownerId; }) : null;
         var pct = (deal.commissionPct !== undefined && deal.commissionPct !== '')
           ? Number(deal.commissionPct)
           : (own ? Number(own.commission || 2.5) : 2.5);
+        var agencyPct = (deal.agencySharePct !== undefined && deal.agencySharePct !== '')
+          ? Number(deal.agencySharePct)
+          : 50;
+        var isCoBrokeStr = String(deal.coBrokerType || '').indexOf('Co-Broking') !== -1 || String(deal.coBrokerType || '').indexOf('50:50') !== -1;
         var share = (deal.mySharePct !== undefined && deal.mySharePct !== '')
           ? Number(deal.mySharePct)
-          : (deal.coBrokerType === 'Co-Broking 50:50' ? 50 : 100);
+          : (isCoBrokeStr ? 50 : 100);
         var gross = (Number(deal.value || 0) * pct) / 100;
-        var net = (gross * share) / 100;
-        return { pct: pct, share: share, gross: gross, net: net };
+        var agencyAmt = (gross * agencyPct) / 100;
+        var remaining = Math.max(0, gross - agencyAmt);
+        var net = (remaining * share) / 100;
+        return { pct: pct, agencyPct: agencyPct, agencyAmt: agencyAmt, remaining: remaining, share: share, gross: gross, net: net };
       }
 
       function getFollowUpBadge(buyer) {
@@ -838,6 +881,25 @@
           var cards = list.map(function (d) {
             var lead = db.buyers.find(function (b) { return b.id === d.buyerId; });
             var prop = db.properties.find(function (p) { return p.id === d.propertyId; });
+            var isCoProp = prop && (prop.sourceType || 'Listing Sendiri') === 'Co-Broke Agent Lain';
+            var coAgentObj = (isCoProp && prop.coAgentId && Array.isArray(db.coAgents))
+              ? db.coAgents.find(function (ca) { return ca.id === prop.coAgentId; })
+              : null;
+            var coAgentLabel = coAgentObj
+              ? (coAgentObj.name + (coAgentObj.agencyName ? ' (' + coAgentObj.agencyName + ')' : ''))
+              : (prop && prop.coAgentName ? prop.coAgentName : '');
+            var coAgentPhone = coAgentObj ? coAgentObj.phone : '';
+            if (!coAgentPhone && prop && prop.coAgentName) {
+              var mPhone = String(prop.coAgentName).match(/(?:\+?62|0)[0-9\-\s]{7,15}/);
+              if (mPhone) coAgentPhone = normalizeWaPhone(mPhone[0]);
+            }
+            var coWaText = 'Halo ' + (coAgentObj ? coAgentObj.name : 'Rekan Agent') + ', update transaksi ' + d.title + (prop ? ' (unit ' + prop.title + ')' : '') + ' - tahap ' + d.stage + '.';
+            var coBrokeHtml = isCoProp
+              ? "<div style='margin-top:5px;padding:6px 8px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:7px;font-size:11px;color:#1e3a8a;display:flex;justify-content:space-between;align-items:center;gap:6px;'>" +
+                  "<div><span style='font-weight:700;'>Co-Broke Agent:</span> " + esc(coAgentLabel || 'Agent Rekanan') + "</div>" +
+                  (coAgentPhone ? "<a class='btn-wa' style='flex-shrink:0;' target='_blank' rel='noopener' href='" + waUrl(coAgentPhone, coWaText) + "'>WA Agent</a>" : '') +
+                "</div>"
+              : '';
             var comm = calcDealCommission(d);
             var customHtml = dealCustom.map(function (cf) {
               var v = d[cf.key];
@@ -849,11 +911,13 @@
               "<div style='font-weight:700;font-size:13px;'>" + esc(d.title) + '</div>' +
               (lead ? "<div style='font-size:11px;color:#475569;margin-top:3px;'>Leads: <b>" + esc(lead.name) + '</b></div>' : '') +
               (prop ? "<div style='font-size:11px;color:#475569;'>Unit: <b>" + esc(prop.title) + '</b></div>' : '') +
+              coBrokeHtml +
               (d.paymentMethod ? "<span class='tag tag-blue'>" + esc(d.paymentMethod) + '</span>' : '') +
               "<div style='font-size:13px;font-weight:700;color:#0f172a;margin-top:6px;'>Deal: " + rp(d.value) + '</div>' +
               "<div class='comm-box'>" +
                 '<div>Komisi (' + comm.pct + '%): <b>' + rp(comm.gross) + '</b></div>' +
-                "<div style='font-size:11px;'>Porsi Saya (" + comm.share + '%): <b>' + rp(comm.net) + '</b></div>' +
+                "<div style='font-size:11px;'>Kantor (" + comm.agencyPct + '%): ' + rp(comm.agencyAmt) + ' &bull; Sisa: ' + rp(comm.remaining) + '</div>' +
+                "<div style='font-size:11px;'>Porsi Saya (" + comm.share + '% sisa): <b>' + rp(comm.net) + '</b></div>' +
               '</div>' +
               (d.dealNotes ? "<div style='font-size:11px;color:#64748b;margin-top:5px;white-space:pre-line;'>" + esc(d.dealNotes) + '</div>' : '') +
               customHtml +
@@ -903,6 +967,7 @@
         var fStatus = document.getElementById('fPropStatus').value;
         var fUrgency = document.getElementById('fPropUrgency').value;
         var fAvail = document.getElementById('fPropAvail').value;
+        var fSource = document.getElementById('fPropSource') ? document.getElementById('fPropSource').value : '';
         var fCity = document.getElementById('fPropCity').value;
         var fMaxP = parsePrice(document.getElementById('fPropMaxPrice').value);
 
@@ -913,6 +978,7 @@
           if (fStatus && (p.propertyStatus || 'Jual') !== fStatus) return false;
           if (fUrgency && (p.urgency || '') !== fUrgency) return false;
           if (fAvail && (p.availability || 'Tersedia') !== fAvail) return false;
+          if (fSource && (p.sourceType || 'Listing Sendiri') !== fSource) return false;
           if (fCity && p.city !== fCity) return false;
           if (fMaxP > 0 && Number(p.price || 0) > fMaxP) return false;
           return true;
@@ -933,6 +999,7 @@
               "<div style='display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;'>" +
                 "<span style='font-size:11px;font-weight:700;color:#047857;'>" + esc(p.type || 'Property') + ' &bull; ' + esc(p.propertyStatus || 'Jual') + '</span>' +
                 "<div style='display:flex;gap:4px;align-items:center;'>" +
+                  ((p.sourceType || 'Listing Sendiri') === 'Co-Broke Agent Lain' ? "<span class='tag tag-blue' style='margin-top:0;'>Co-Broke Agent</span>" : "<span class='tag' style='margin-top:0;'>Listing Sendiri</span>") +
                   (p.urgency ? "<span class='tag " + (String(p.urgency).indexOf('Cepat') !== -1 ? 'tag-amber' : (p.urgency === 'Overprice' ? 'tag-red' : 'tag-blue')) + "' style='margin-top:0;'>" + esc(p.urgency) + '</span>' : '') +
                   "<span class='tag " + (isSold ? 'tag-gray' : 'tag-green') + "' style='margin-top:0;'>" + esc(p.availability || 'Tersedia') + '</span>' +
                 '</div>' +
@@ -946,7 +1013,11 @@
             '</div>' +
             '<div>' +
               "<div style='font-weight:700;color:#059669;margin-top:10px;font-size:15px;'>" + rp(p.price) + '</div>' +
-              "<div style='font-size:12px;color:#64748b;margin-top:2px;'>Pemilik: " + esc(own ? own.name : '-') + '</div>' +
+              "<div style='font-size:12px;color:#64748b;margin-top:2px;'>" +
+                ((p.sourceType || 'Listing Sendiri') === 'Co-Broke Agent Lain'
+                  ? "Agent Rekanan: <span style='color:#1d4ed8;font-weight:600;'>" + esc(p.coAgentName || '-') + '</span>'
+                  : 'Pemilik: ' + esc(own ? own.name : '-')) +
+              '</div>' +
               "<div class='act-group' style='margin-top:10px;padding-top:8px;border-top:1px solid #e2e8f0;'>" +
                 "<button type='button' class='btn-sm btn-match' data-match-prop='" + p.id + "'>Cari Leads</button>" +
                 "<button type='button' class='btn-sm btn-edit' data-edit-prop='" + p.id + "'>Edit</button>" +
@@ -1366,6 +1437,24 @@
           property_select: 'Pilih Property'
         };
 
+        if (!Array.isArray(db.coAgents)) db.coAgents = [];
+        var coAgentsBody = document.getElementById('coAgentsBody');
+        if (coAgentsBody) {
+          coAgentsBody.innerHTML = db.coAgents.length ? db.coAgents.map(function (ca) {
+            return '<tr>' +
+              '<td><b>' + esc(ca.name) + '</b></td>' +
+              '<td>' + esc(ca.phone || '-') + '</td>' +
+              '<td>' + esc(ca.agencyName || '-') + '</td>' +
+              '<td>' + esc(ca.notes || '-') + '</td>' +
+              "<td><div class='act-group'>" +
+                (ca.phone ? "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(ca.phone, 'Halo ' + ca.name + ', terkait co-broke properti MalangJualRumah.') + "'>WA</a>" : '') +
+                "<button type='button' class='btn-sm btn-edit' data-edit-coagent='" + ca.id + "'>Edit</button>" +
+                "<button type='button' class='btn-sm btn-del' data-del-coagent='" + ca.id + "'>Hapus</button>" +
+              '</div></td>' +
+            '</tr>';
+          }).join('') : "<tr><td colspan='5' style='color:#64748b;'>Belum ada data agent rekanan. Klik <b>+ Tambah Agent Rekanan</b>.</td></tr>";
+        }
+
         document.getElementById('settingsBody').innerHTML = list.map(function (f, idx) {
           var optText = f.options && f.options.length ? f.options.join(', ') : '-';
           return '<tr>' +
@@ -1489,10 +1578,18 @@
           '</div>';
         }
         if (f.type === 'owner_select') {
-          var oOpts = db.owners.map(function (o) {
+          var oOpts = "<option value=''>-- Pilih Pemilik Properti --</option>" + db.owners.map(function (o) {
             return "<option value='" + o.id + "'" + (o.id === val ? ' selected' : '') + '>' + esc(o.name) + '</option>';
           }).join('');
-          return "<div class='field'><label>" + esc(f.label) + "</label><select name='" + esc(f.key) + "'" + req + '>' + oOpts + '</select></div>';
+          return "<div class='field' data-field-key='" + esc(f.key) + "'><label>" + esc(f.label) + "</label><select name='" + esc(f.key) + "'" + req + '>' + oOpts + '</select></div>';
+        }
+        if (f.type === 'coagent_select') {
+          if (!Array.isArray(db.coAgents)) db.coAgents = [];
+          var caOpts = "<option value=''>-- Pilih Agent Rekanan --</option>" + db.coAgents.map(function (ca) {
+            var labelCa = ca.name + (ca.agencyName ? ' (' + ca.agencyName + ')' : '') + (ca.phone ? ' - ' + ca.phone : '');
+            return "<option value='" + ca.id + "'" + (ca.id === val ? ' selected' : '') + '>' + esc(labelCa) + '</option>';
+          }).join('');
+          return "<div class='field' data-field-key='" + esc(f.key) + "'><label>" + esc(f.label) + "</label><select name='" + esc(f.key) + "'" + req + '>' + caOpts + "</select><div style='margin-top:4px;'><button type='button' class='btn-sm' id='quickAddCoAgentInFormBtn'>+ Tambah Agent Rekanan Baru</button></div></div>";
         }
         if (f.type === 'buyer_select') {
           var bOpts = db.buyers.map(function (b) {
@@ -1523,6 +1620,7 @@
           var numVal = val !== '' ? val : '';
           if (numVal === '' && !record) {
             if (f.key === 'commission' || f.key === 'commissionPct') numVal = '3';
+            if (f.key === 'agencySharePct') numVal = '50';
             if (f.key === 'mySharePct') numVal = '100';
           }
           return "<div class='field'><label>" + esc(f.label) + "</label><input name='" + esc(f.key) + "' type='number' step='0.5' value='" + esc(numVal) + "'" + req + ' /></div>';
@@ -1538,6 +1636,7 @@
         var propSel = form.querySelector("[name='propertyId']");
         var valInput = form.querySelector("[name='value']");
         var pctInput = form.querySelector("[name='commissionPct']");
+        var agencyInput = form.querySelector("[name='agencySharePct']");
         var schemeSel = form.querySelector("[name='coBrokerType']");
         var shareInput = form.querySelector("[name='mySharePct']");
         var previewBox = document.getElementById('dealCommPreview');
@@ -1546,13 +1645,17 @@
         function refreshPreview() {
           var v = parsePrice(valInput.value);
           var p = Number(pctInput.value || 0);
+          var agPct = agencyInput ? Number(agencyInput.value || 0) : 50;
           var s = Number(shareInput.value || 0);
           var gross = (v * p) / 100;
-          var net = (gross * s) / 100;
+          var agAmt = (gross * agPct) / 100;
+          var rem = Math.max(0, gross - agAmt);
+          var net = (rem * s) / 100;
           previewBox.innerHTML =
             '<div><b>Simulasi Komisi Transaksi:</b></div>' +
             '<div>Komisi Kotor (' + p + '%): <b>' + rp(gross) + '</b></div>' +
-            '<div>Komisi Bersih Saya (' + s + '%): <b style="font-size:14px;">' + rp(net) + '</b></div>';
+            '<div>Potongan Kantor (' + agPct + '%): <b>' + rp(agAmt) + '</b> &bull; Sisa: <b>' + rp(rem) + '</b></div>' +
+            '<div>Komisi Bersih Saya (' + s + '% dari sisa): <b style="font-size:14px;">' + rp(net) + '</b></div>';
         }
 
         if (propSel) {
@@ -1562,6 +1665,17 @@
               if (!parsePrice(valInput.value)) valInput.value = formatThousands(prop.price);
               var own = db.owners.find(function (o) { return o.id === prop.ownerId; });
               if (own && own.commission !== undefined) pctInput.value = own.commission;
+              if (schemeSel) {
+                if ((prop.sourceType || 'Listing Sendiri') === 'Co-Broke Agent Lain') {
+                  schemeSel.value = 'Co-Broking (Agency 50% / Sisa 50:50)';
+                  if (agencyInput) agencyInput.value = 50;
+                  shareInput.value = 50;
+                } else {
+                  schemeSel.value = 'Solo (Agency 50% / Agent 50%)';
+                  if (agencyInput) agencyInput.value = 50;
+                  shareInput.value = 100;
+                }
+              }
               refreshPreview();
             }
           });
@@ -1569,14 +1683,20 @@
 
         if (schemeSel) {
           schemeSel.addEventListener('change', function () {
-            if (schemeSel.value === 'Solo (100% Milik Sendiri)') shareInput.value = 100;
-            else if (schemeSel.value === 'Co-Broking 50:50') shareInput.value = 50;
+            if (schemeSel.value.indexOf('Solo') !== -1) {
+              if (agencyInput) agencyInput.value = 50;
+              shareInput.value = 100;
+            } else if (schemeSel.value.indexOf('Co-Broking') !== -1) {
+              if (agencyInput) agencyInput.value = 50;
+              shareInput.value = 50;
+            }
             refreshPreview();
           });
         }
 
         valInput.addEventListener('input', refreshPreview);
         pctInput.addEventListener('input', refreshPreview);
+        if (agencyInput) agencyInput.addEventListener('input', refreshPreview);
         shareInput.addEventListener('input', refreshPreview);
         refreshPreview();
       }
@@ -1609,8 +1729,47 @@
           return renderDynamicField(field, existing);
         }).join('') + extraHtml + "<button type='submit' class='btn-primary' style='width:100%;margin-top:4px;'>" + btnLabel + '</button>';
 
-        if (type === 'property' && hasField('property', 'location')) {
-          setupLocationDropdowns(f, existing);
+        if (type === 'property') {
+          if (hasField('property', 'location')) setupLocationDropdowns(f, existing);
+          var srcSel = f.querySelector("[name='sourceType']");
+          var ownerWrap = f.querySelector("[data-field-key='ownerId']");
+          var coAgentWrap = f.querySelector("[data-field-key='coAgentId']");
+          var ownerSelEl = f.querySelector("[name='ownerId']");
+          var coAgentSelEl = f.querySelector("[name='coAgentId']");
+
+          function syncSourceFields() {
+            var isCo = srcSel && srcSel.value === 'Co-Broke Agent Lain';
+            if (ownerWrap) ownerWrap.classList.toggle('hidden', !!isCo);
+            if (coAgentWrap) coAgentWrap.classList.toggle('hidden', !isCo);
+            if (ownerSelEl) ownerSelEl.required = !isCo;
+            if (coAgentSelEl) coAgentSelEl.required = !!isCo;
+          }
+
+          if (srcSel) {
+            srcSel.addEventListener('change', syncSourceFields);
+            syncSourceFields();
+          }
+
+          var quickCoBtn = f.querySelector('#quickAddCoAgentInFormBtn');
+          if (quickCoBtn) {
+            quickCoBtn.addEventListener('click', function () {
+              var newName = window.prompt('Nama Agent Rekanan:');
+              if (!newName || !newName.trim()) return;
+              var newPhone = window.prompt('No. WhatsApp Agent Rekanan (contoh 0812...):') || '';
+              var newAgency = window.prompt('Kantor / Area Agent Rekanan (opsional):') || '';
+              var newId = 'ca' + Date.now();
+              if (!Array.isArray(db.coAgents)) db.coAgents = [];
+              db.coAgents.unshift({ id: newId, name: newName.trim(), phone: normalizeWaPhone(newPhone), agencyName: newAgency.trim(), notes: '' });
+              if (coAgentSelEl) {
+                var opt = document.createElement('option');
+                opt.value = newId;
+                opt.textContent = newName.trim() + (newAgency.trim() ? ' (' + newAgency.trim() + ')' : '') + (normalizeWaPhone(newPhone) ? ' - ' + normalizeWaPhone(newPhone) : '');
+                coAgentSelEl.appendChild(opt);
+                coAgentSelEl.value = newId;
+              }
+              saveDb();
+            });
+          }
         }
         bindPriceInputs(f);
         if (type === 'deal') {
@@ -1645,6 +1804,18 @@
               payload[field.key] = el.value;
             }
           });
+
+          if (type === 'property') {
+            if (payload.sourceType === 'Co-Broke Agent Lain' && payload.coAgentId) {
+              var chosenCa = (db.coAgents || []).find(function (x) { return x.id === payload.coAgentId; });
+              if (chosenCa) {
+                payload.coAgentName = chosenCa.name + (chosenCa.agencyName ? ' (' + chosenCa.agencyName + ')' : '') + (chosenCa.phone ? ' - ' + chosenCa.phone : '');
+              }
+            } else {
+              payload.coAgentId = '';
+              payload.coAgentName = '';
+            }
+          }
 
           if (type === 'deal' && payload.stage === 'Closing') {
             var prop = db.properties.find(function (p) { return p.id === payload.propertyId; });
@@ -1903,14 +2074,16 @@
           var bObj = db.buyers.find(function (x) { return x.id === bId; });
           var pObj = db.properties.find(function (x) { return x.id === pId; });
           var oObj = pObj ? db.owners.find(function (o) { return o.id === pObj.ownerId; }) : null;
+          var isCoBroke = pObj && pObj.sourceType === 'Co-Broke Agent Lain';
           openMod('deal', null, {
             title: (pObj ? pObj.title : 'Transaksi') + ' - ' + (bObj ? bObj.name : ''),
             buyerId: bId,
             propertyId: pId,
             value: pObj ? pObj.price : 0,
             commissionPct: oObj ? oObj.commission : 3,
-            coBrokerType: 'Solo (100% Milik Sendiri)',
-            mySharePct: 100,
+            coBrokerType: isCoBroke ? 'Co-Broking (Agency 50% / Sisa 50:50)' : 'Solo (Agency 50% / Agent 50%)',
+            agencySharePct: 50,
+            mySharePct: isCoBroke ? 50 : 100,
             stage: 'Survei Lokasi'
           });
           return;
@@ -1988,6 +2161,18 @@
 
         var editFieldBtn = target.closest('[data-edit-field]');
         if (editFieldBtn) { openFieldModal(Number(editFieldBtn.getAttribute('data-edit-field'))); return; }
+        var editCoBtn = target.closest('[data-edit-coagent]');
+        if (editCoBtn) { openCoAgentModal(editCoBtn.getAttribute('data-edit-coagent')); return; }
+        var delCoBtn = target.closest('[data-del-coagent]');
+        if (delCoBtn) {
+          var caId = delCoBtn.getAttribute('data-del-coagent');
+          if (window.confirm('Hapus agent rekanan ini?')) {
+            db.coAgents = (db.coAgents || []).filter(function (c) { return c.id !== caId; });
+            saveDb();
+          }
+          return;
+        }
+
         var delFieldBtn = target.closest('[data-del-field]');
         if (delFieldBtn) {
           var fIdx = Number(delFieldBtn.getAttribute('data-del-field'));
@@ -2001,7 +2186,7 @@
       });
 
       // Filter listeners
-      ['fPropType', 'fPropStatus', 'fPropUrgency', 'fPropAvail', 'fPropCity', 'fLeadFu', 'fLeadStatus', 'fLeadMatch', 'fLeadType'].forEach(function (id) {
+      ['fPropType', 'fPropStatus', 'fPropUrgency', 'fPropAvail', 'fPropSource', 'fPropCity', 'fLeadFu', 'fLeadStatus', 'fLeadMatch', 'fLeadType'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.addEventListener('change', render);
       });
@@ -2017,6 +2202,7 @@
         document.getElementById('fPropStatus').value = '';
         document.getElementById('fPropUrgency').value = '';
         document.getElementById('fPropAvail').value = '';
+        if (document.getElementById('fPropSource')) document.getElementById('fPropSource').value = '';
         document.getElementById('fPropCity').value = '';
         document.getElementById('fPropMaxPrice').value = '';
         render();
@@ -2032,6 +2218,49 @@
       document.getElementById('importBtn').addEventListener('click', openImportModal);
       document.getElementById('settingsBtn').addEventListener('click', function () { setTab('settings'); });
       document.getElementById('addFieldBtn').addEventListener('click', function () { openFieldModal(null); });
+
+      function openCoAgentModal(editId) {
+        if (!Array.isArray(db.coAgents)) db.coAgents = [];
+        var bg = document.getElementById('modalBg');
+        var t = document.getElementById('modalTitle');
+        var wrap = document.getElementById('modalBodyWrap');
+        wrap.innerHTML = "<form id='modalForm'></form>";
+        var f = document.getElementById('modalForm');
+        var existing = editId ? db.coAgents.find(function (x) { return x.id === editId; }) : null;
+        t.textContent = existing ? 'Edit Agent Rekanan' : 'Tambah Agent Rekanan';
+        f.innerHTML =
+          "<div class='field'><label>Nama Agent Rekanan</label><input name='name' type='text' required value='" + esc(existing ? existing.name : '') + "' placeholder='Contoh: Rizal Pratama' /></div>" +
+          "<div class='field'><label>No. WhatsApp</label><input name='phone' type='text' value='" + esc(existing ? existing.phone : '') + "' /></div>" +
+          "<div class='field'><label>Kantor / Area</label><input name='agencyName' type='text' value='" + esc(existing ? existing.agencyName : '') + "' placeholder='Contoh: Partner Malang / Area Suhat' /></div>" +
+          "<div class='field'><label>Catatan</label><textarea name='notes' rows='3' placeholder='Catatan skema co-broke atau area...'>" + esc(existing ? existing.notes : '') + '</textarea></div>' +
+          "<button type='submit' class='btn-primary' style='width:100%;'>" + (existing ? 'Simpan Perubahan' : 'Simpan Agent Rekanan') + '</button>';
+        bindPriceInputs(f);
+        f.onsubmit = function (e) {
+          e.preventDefault();
+          var rec = {
+            id: existing ? existing.id : ('ca' + Date.now()),
+            name: f.querySelector("[name='name']").value.trim(),
+            phone: normalizeWaPhone(f.querySelector("[name='phone']").value),
+            agencyName: f.querySelector("[name='agencyName']").value.trim(),
+            notes: f.querySelector("[name='notes']").value.trim()
+          };
+          if (!rec.name) return;
+          if (existing) {
+            var idx = db.coAgents.findIndex(function (x) { return x.id === existing.id; });
+            if (idx !== -1) db.coAgents[idx] = rec;
+            addActivity('Memperbarui agent rekanan: ' + rec.name + '.');
+          } else {
+            db.coAgents.unshift(rec);
+            addActivity('Menambahkan agent rekanan: ' + rec.name + '.');
+          }
+          bg.classList.add('hidden');
+          saveDb();
+        };
+        bg.classList.remove('hidden');
+      }
+
+      var addCoAgentBtn = document.getElementById('addCoAgentBtn');
+      if (addCoAgentBtn) addCoAgentBtn.addEventListener('click', function () { openCoAgentModal(null); });
       document.getElementById('closeModalBtn').addEventListener('click', function () {
         document.getElementById('modalBg').classList.add('hidden');
       });
