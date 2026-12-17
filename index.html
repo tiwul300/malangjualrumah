@@ -578,7 +578,7 @@
         property: [
           { key: 'title', label: 'Judul Properti', type: 'text', required: true, system: true },
           { key: 'type', label: 'Tipe Properti', type: 'select', options: ['Rumah', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'], required: true, system: true },
-          { key: 'propertyStatus', label: 'Status Property', type: 'select', options: ['Jual', 'Sewa'], required: true, system: true },
+          { key: 'propertyStatus', label: 'Status Property', type: 'select', options: ['Jual', 'Sewa', 'Jual & Sewa'], required: true, system: true },
           { key: 'urgency', label: 'Urgensi', type: 'select', options: ['Butuh Cepat (BU)', 'Harga Pasar', 'Overprice'], required: true, system: true },
           { key: 'availability', label: 'Ketersediaan Unit', type: 'select', options: ['Tersedia', 'Terjual / Tersewa'], required: true, system: true },
           { key: 'sourceType', label: 'Sumber Listing', type: 'select', options: ['Listing Sendiri', 'Co-Broke Agent Lain'], required: true, system: true },
@@ -587,7 +587,8 @@
           { key: 'address', label: 'Alamat Lengkap', type: 'textarea', required: true, system: true },
           { key: 'certificate', label: 'Sertifikat', type: 'select', options: ['SHM', 'AJB', 'Petok D', 'PPJB', 'Strata Title', 'Gabungan'], required: true, system: true },
           { key: 'certificateStatus', label: 'Status Sertifikat', type: 'select', options: ['On Hand', 'Di Bank', 'Di BPR', 'KPR'], required: true, system: true },
-          { key: 'price', label: 'Harga (Rp)', type: 'price', required: true, system: true },
+          { key: 'price', label: 'Harga Jual (Rp)', type: 'price', required: false, system: true },
+          { key: 'rentPrice', label: 'Harga Sewa / Tahun (Rp)', type: 'price', required: false, system: true },
           { key: 'landArea', label: 'Luas Tanah (m²)', type: 'number', required: false, system: true },
           { key: 'buildingArea', label: 'Luas Bangunan (m²)', type: 'number', required: false, system: true },
           { key: 'bedrooms', label: 'Kamar Tidur', type: 'number', required: false, system: true },
@@ -689,6 +690,10 @@
             if (item.key === 'bedrooms' && item.label === 'Jumlah Kamar Tidur') item.label = 'Kamar Tidur';
             if (item.key === 'minBedrooms' && item.label === 'Jumlah Kamar Tidur Min') item.label = 'Kamar Tidur Min';
             if (item.key === 'bathrooms' && item.label === 'Jumlah Kamar Mandi') item.label = 'Kamar Mandi';
+            if (item.key === 'price' && item.label === 'Harga (Rp)') item.label = 'Harga Jual (Rp)';
+            if (item.key === 'propertyStatus' && Array.isArray(item.options) && item.options.indexOf('Jual & Sewa') === -1) {
+              item.options.push('Jual & Sewa');
+            }
           });
           var existingKeys = {};
           db.schemas[m].forEach(function (item) {
@@ -701,6 +706,9 @@
               if (defItem.key === 'bathrooms') {
                 var bedIdx = db.schemas[m].findIndex(function (it) { return it && it.key === 'bedrooms'; });
                 if (bedIdx !== -1) insertAt = bedIdx + 1;
+              } else if (defItem.key === 'rentPrice') {
+                var prIdx = db.schemas[m].findIndex(function (it) { return it && it.key === 'price'; });
+                if (prIdx !== -1) insertAt = prIdx + 1;
               }
               db.schemas[m].splice(insertAt, 0, clone);
             }
@@ -991,6 +999,41 @@
         };
       }
 
+      function propSupportsMode(p, mode) {
+        var st = p.propertyStatus || 'Jual';
+        if (st === 'Jual & Sewa') return true;
+        return st === mode;
+      }
+
+      function getPropPriceForMode(p, mode) {
+        if (mode === 'Sewa') {
+          var r = Number(p.rentPrice || 0);
+          if (r > 0) return r;
+          if ((p.propertyStatus || 'Jual') === 'Sewa') return Number(p.price || 0);
+          return 0;
+        }
+        var s = Number(p.price || 0);
+        if (s > 0) return s;
+        if ((p.propertyStatus || 'Jual') === 'Sewa') return Number(p.rentPrice || 0);
+        return 0;
+      }
+
+      function formatPropPriceSummary(p) {
+        var st = p.propertyStatus || 'Jual';
+        var saleP = Number(p.price || 0);
+        var rentP = Number(p.rentPrice || 0);
+        if (st === 'Jual & Sewa') {
+          var parts = [];
+          if (saleP > 0) parts.push('Jual: ' + rp(saleP));
+          if (rentP > 0) parts.push('Sewa: ' + rp(rentP) + '/thn');
+          return parts.length ? parts.join(' • ') : rp(0);
+        }
+        if (st === 'Sewa') {
+          return rp(rentP > 0 ? rentP : saleP) + (rentP > 0 ? '/thn' : '');
+        }
+        return rp(saleP > 0 ? saleP : rentP);
+      }
+
       function scorePropertyForBuyer(p, b) {
         var targetMode = b.seekMode === 'Sewa' ? 'Sewa' : 'Jual';
         var budget = Number(b.budget || 0);
@@ -1019,24 +1062,25 @@
           reasons.push('Tipe ' + propType);
         }
 
-        if ((p.propertyStatus || 'Jual') === targetMode) {
+        var modePrice = getPropPriceForMode(p, targetMode);
+        if (propSupportsMode(p, targetMode)) {
           score += 15;
-          reasons.push(targetMode);
+          reasons.push((p.propertyStatus === 'Jual & Sewa') ? ('Bisa Jual & Sewa (' + targetMode + ')') : targetMode);
         } else {
           warnings.push('Status ' + (p.propertyStatus || 'Jual') + ' (cari ' + targetMode + ')');
         }
 
-        if (budget > 0) {
-          if (Number(p.price) <= budget) {
+        if (budget > 0 && modePrice > 0) {
+          if (modePrice <= budget) {
             score += 20;
-            reasons.push('Masuk budget');
-          } else if (Number(p.price) <= budget * 1.15) {
+            reasons.push('Masuk budget ' + targetMode.toLowerCase());
+          } else if (modePrice <= budget * 1.15) {
             score += 10;
             reasons.push('Mendekati budget (+15%)');
           } else {
-            warnings.push('Di atas budget (' + rp(p.price) + ')');
+            warnings.push('Di atas budget (' + rp(modePrice) + ')');
           }
-        } else {
+        } else if (budget > 0) {
           score += 10;
         }
 
@@ -1232,7 +1276,9 @@
               ps.facing ? 'Hadap ' + ps.facing : '',
               !item.isLandOnly && ps.floors ? ps.floors : ''
             ].filter(Boolean).join(' • ');
-            var waText = buildOfferWaMessage(b.name, p, item.propType, specLine);
+            var activeModePrice = getPropPriceForMode(p, targetMode);
+            var offerPropObj = Object.assign({}, p, { price: activeModePrice > 0 ? activeModePrice : p.price });
+            var waText = buildOfferWaMessage(b.name, offerPropObj, item.propType, specLine) + (targetMode === 'Sewa' && Number(p.rentPrice || 0) > 0 ? ' (sewa/tahun)' : '');
             var isBu = String(p.urgency || '').indexOf('Cepat') !== -1;
 
             return "<div class='match-item' style='margin-bottom:0;'>" +
@@ -1240,7 +1286,7 @@
                 '<b>' + esc(p.title) + (isBu ? " <span class='tag tag-amber' style='margin-top:0;'>BU</span>" : '') + '</b>' +
                 "<span class='match-score'>" + (item.strictPass ? '100% Pas • ' : '') + 'Skor ' + item.score + '%</span>' +
               '</div>' +
-              "<div style='font-size:12px;color:#475569;margin-top:3px;'>" + esc([p.district, p.city].filter(Boolean).join(', ')) + ' &bull; <b style="color:#059669;">' + rp(p.price) + '</b></div>' +
+              "<div style='font-size:12px;color:#475569;margin-top:3px;'>" + esc([p.district, p.city].filter(Boolean).join(', ')) + ' &bull; <b style="color:#059669;">' + (activeModePrice > 0 ? rp(activeModePrice) + (targetMode === 'Sewa' && Number(p.rentPrice || 0) > 0 ? '/thn' : '') : formatPropPriceSummary(p)) + '</b></div>' +
               (specLine ? "<div style='font-size:12px;color:#0f172a;font-weight:600;margin-top:3px;'>" + esc(specLine) + '</div>' : '') +
               "<div style='margin-top:5px;'>" +
                 item.reasons.map(function (r) { return "<span class='tag tag-green'>" + esc(r) + '</span>'; }).join('') +
@@ -1268,7 +1314,7 @@
               "<div style='font-size:12px;color:#475569;margin-top:4px;'>" +
                 'Tipe: <b>' + esc(pType) + '</b> &bull; ' +
                 'Lokasi: <b>' + esc([p.district, p.city].filter(Boolean).join(', ')) + '</b> &bull; ' +
-                'Harga: <b style="color:#059669;">' + rp(p.price) + '</b>' +
+                'Harga: <b style="color:#059669;">' + formatPropPriceSummary(p) + '</b>' +
               '</div></div>' +
               "<button type='button' class='btn-sm btn-match' data-match-prop='" + p.id + "'>Modal Detail</button>" +
             '</div>';
@@ -1479,13 +1525,16 @@
         var filteredProps = db.properties.filter(function (p) {
           if (q && JSON.stringify(p).toLowerCase().indexOf(q) === -1) return false;
           if (fType && normalizeTypeLabel(p.type, p.title + ' ' + p.specs) !== normalizeTypeLabel(fType)) return false;
-          if (fStatus && (p.propertyStatus || 'Jual') !== fStatus) return false;
+          if (fStatus && !propSupportsMode(p, fStatus)) return false;
           if (fUrgency && (p.urgency || '') !== fUrgency) return false;
           if (fAvail && (p.availability || 'Tersedia') !== fAvail) return false;
           if (fSource && (p.sourceType || 'Listing Sendiri') !== fSource) return false;
           if (fCity && p.city !== fCity) return false;
           if (fDistrict && (p.district || '') !== fDistrict) return false;
-          if (fMaxP > 0 && Number(p.price || 0) > fMaxP) return false;
+          if (fMaxP > 0) {
+            var cmpPrice = fStatus === 'Sewa' ? getPropPriceForMode(p, 'Sewa') : (fStatus === 'Jual' ? getPropPriceForMode(p, 'Jual') : Math.min.apply(null, [Number(p.price || 0), Number(p.rentPrice || 0)].filter(function (v) { return v > 0; }).concat([Number(p.price || 0)])));
+            if (cmpPrice > fMaxP) return false;
+          }
           return true;
         });
 
@@ -1531,7 +1580,7 @@
               customHtml +
             '</div>' +
             '<div>' +
-              "<div style='font-weight:700;color:#059669;margin-top:10px;font-size:15px;'>" + rp(p.price) + '</div>' +
+              "<div style='font-weight:700;color:#059669;margin-top:10px;font-size:15px;'>" + formatPropPriceSummary(p) + '</div>' +
               "<div style='font-size:12px;color:#64748b;margin-top:2px;'>" +
                 ((p.sourceType || 'Listing Sendiri') === 'Co-Broke Agent Lain'
                   ? "Agent Rekanan: <span style='color:#1d4ed8;font-weight:600;'>" + esc(p.coAgentName || '-') + '</span>'
@@ -2302,7 +2351,12 @@
           propSel.addEventListener('change', function () {
             var prop = db.properties.find(function (x) { return x.id === propSel.value; });
             if (prop) {
-              if (!parsePrice(valInput.value)) valInput.value = formatThousands(prop.price);
+              var buyerSel = form.querySelector("[name='buyerId']");
+              var selBuyer = buyerSel ? db.buyers.find(function (x) { return x.id === buyerSel.value; }) : null;
+              var desiredMode = (selBuyer && selBuyer.seekMode === 'Sewa') ? 'Sewa' : ((prop.propertyStatus === 'Sewa') ? 'Sewa' : 'Jual');
+              var autoVal = getPropPriceForMode(prop, desiredMode);
+              if (autoVal > 0) valInput.value = formatThousands(autoVal);
+              else if (!parsePrice(valInput.value)) valInput.value = formatThousands(prop.price);
               var own = db.owners.find(function (o) { return o.id === prop.ownerId; });
               if (own && own.commission !== undefined) pctInput.value = own.commission;
               if (schemeSel) {
@@ -2407,6 +2461,34 @@
 
         if (type === 'property') {
           if (hasField('property', 'location')) setupLocationDropdowns(f, existing);
+          var pStatusSel = f.querySelector("[name='propertyStatus']");
+          var salePriceInp = f.querySelector("[name='price']");
+          var rentPriceInp = f.querySelector("[name='rentPrice']");
+          var salePriceWrap = salePriceInp ? salePriceInp.closest('.field') : null;
+          var rentPriceWrap = rentPriceInp ? rentPriceInp.closest('.field') : null;
+
+          function syncPriceFieldsByStatus() {
+            var stVal = pStatusSel ? pStatusSel.value : 'Jual';
+            var showSale = (stVal === 'Jual' || stVal === 'Jual & Sewa');
+            var showRent = (stVal === 'Sewa' || stVal === 'Jual & Sewa');
+            if (salePriceWrap) salePriceWrap.classList.toggle('hidden', !showSale);
+            if (rentPriceWrap) rentPriceWrap.classList.toggle('hidden', !showRent);
+            if (salePriceInp) {
+              salePriceInp.required = (stVal === 'Jual');
+              var sLbl = salePriceWrap ? salePriceWrap.querySelector('label') : null;
+              if (sLbl) sLbl.textContent = (stVal === 'Jual & Sewa') ? 'Harga Jual (Rp)' : 'Harga Jual (Rp) *';
+            }
+            if (rentPriceInp) {
+              rentPriceInp.required = (stVal === 'Sewa');
+              var rLbl = rentPriceWrap ? rentPriceWrap.querySelector('label') : null;
+              if (rLbl) rLbl.textContent = (stVal === 'Jual & Sewa') ? 'Harga Sewa / Tahun (Rp)' : 'Harga Sewa / Tahun (Rp) *';
+            }
+          }
+
+          if (pStatusSel) {
+            pStatusSel.addEventListener('change', syncPriceFieldsByStatus);
+            syncPriceFieldsByStatus();
+          }
           var srcSel = f.querySelector("[name='sourceType']");
           var ownerWrap = f.querySelector("[data-field-key='ownerId']");
           var coAgentWrap = f.querySelector("[data-field-key='coAgentId']");
@@ -2521,15 +2603,16 @@
           saveDb();
 
           if (type === 'property' && !editId && (payload.availability || 'Tersedia') === 'Tersedia') {
-            var targetSeek = (payload.propertyStatus || 'Jual') === 'Sewa' ? 'Sewa' : 'Beli';
             var pTypeNorm = normalizeTypeLabel(payload.type, payload.title + ' ' + payload.specs);
             var matchedLeads = db.buyers.filter(function (b) {
               if (['Deal', 'Batal'].indexOf(b.status) !== -1) return false;
+              var bSeek = b.seekMode || 'Beli';
+              if (!propSupportsMode(payload, bSeek)) return false;
               var bTypeNorm = normalizeTypeLabel(b.propertyType, b.need);
               if (bTypeNorm && pTypeNorm && bTypeNorm !== pTypeNorm) return false;
-              if ((b.seekMode || 'Beli') !== targetSeek) return false;
               var budget = Number(b.budget || 0);
-              if (budget > 0 && Number(payload.price) > budget * 1.15) return false;
+              var modeP = getPropPriceForMode(payload, bSeek);
+              if (budget > 0 && modeP > 0 && modeP > budget * 1.15) return false;
               return true;
             });
             if (matchedLeads.length > 0) {
@@ -2775,11 +2858,14 @@
           var pObj = db.properties.find(function (x) { return x.id === pId; });
           var oObj = pObj ? db.owners.find(function (o) { return o.id === pObj.ownerId; }) : null;
           var isCoBroke = pObj && pObj.sourceType === 'Co-Broke Agent Lain';
+          var leadSeekMode = (bObj && bObj.seekMode === 'Sewa') ? 'Sewa' : 'Beli';
+          var dealValInit = pObj ? (leadSeekMode === 'Sewa' ? getPropPriceForMode(pObj, 'Sewa') : getPropPriceForMode(pObj, 'Jual')) : 0;
           openMod('deal', null, {
             title: (pObj ? pObj.title : 'Transaksi') + ' - ' + (bObj ? bObj.name : ''),
             buyerId: bId,
             propertyId: pId,
-            value: pObj ? pObj.price : 0,
+            value: dealValInit,
+            paymentMethod: leadSeekMode === 'Sewa' ? 'Sewa Tahunan' : 'KPR Bank',
             commissionPct: oObj ? oObj.commission : 3,
             coBrokerType: isCoBroke ? 'Co-Broking (Agency 50% / Sisa 50:50)' : 'Solo (Agency 50% / Agent 50%)',
             agencySharePct: 50,
