@@ -408,7 +408,7 @@
         <div class='head'>
           <div>
             <h2 style='margin:0;'>Setting Field Super Admin</h2>
-            <p style='margin:4px 0 0;color:#64748b;font-size:13px;'>Tambah, ubah label/opsi, atau hapus field pada setiap menu form dan tampilan data.</p>
+            <p style='margin:4px 0 0;color:#64748b;font-size:13px;'>Tarik baris (<b>&#8942;&#8942;</b>) untuk mengatur urutan field di semua menu form, atau tambah/edit/hapus field.</p>
           </div>
           <button type='button' id='addFieldBtn' class='btn-primary'>+ Tambah Field Baru</button>
         </div>
@@ -423,6 +423,7 @@
           <table>
             <thead>
               <tr>
+                <th style='width:42px;text-align:center;'>Urut</th>
                 <th>Label Field</th>
                 <th>Tipe Input</th>
                 <th>Opsi / Catatan</th>
@@ -569,7 +570,7 @@
           { key: 'matchStatus', label: 'Status Kecocokan Unit', type: 'select', options: ['Menunggu Listing Cocok', 'Sudah Ada Unit Cocok', 'Siap Survei', 'Perlu Revisi Budget/Area'], required: false, system: true },
           { key: 'budget', label: 'Budget (Rp)', type: 'price', required: false, system: true },
           { key: 'minLandArea', label: 'Luas Tanah Min (m²)', type: 'number', required: false, system: true },
-          { key: 'minBedrooms', label: 'Jumlah Kamar Tidur Min', type: 'number', required: false, system: true },
+          { key: 'minBedrooms', label: 'Kamar Tidur Min', type: 'number', required: false, system: true },
           { key: 'facing', label: 'Arah Hadap Dicari', type: 'select', options: ['Bebas / Semua Arah', 'Utara', 'Timur', 'Selatan', 'Barat', 'Timur Laut', 'Tenggara', 'Barat Daya', 'Barat Laut'], required: false, system: true },
           { key: 'floors', label: 'Jumlah Lantai Dicari', type: 'select', options: ['Bebas', '1 Lantai', '2 Lantai', '3 Lantai', '3+ Lantai'], required: false, system: true },
           { key: 'need', label: 'Kriteria Tambahan / Catatan', type: 'textarea', required: false, system: true }
@@ -589,7 +590,8 @@
           { key: 'price', label: 'Harga (Rp)', type: 'price', required: true, system: true },
           { key: 'landArea', label: 'Luas Tanah (m²)', type: 'number', required: false, system: true },
           { key: 'buildingArea', label: 'Luas Bangunan (m²)', type: 'number', required: false, system: true },
-          { key: 'bedrooms', label: 'Jumlah Kamar Tidur', type: 'number', required: false, system: true },
+          { key: 'bedrooms', label: 'Kamar Tidur', type: 'number', required: false, system: true },
+          { key: 'bathrooms', label: 'Kamar Mandi', type: 'number', required: false, system: true },
           { key: 'facing', label: 'Hadap Rumah / Properti', type: 'select', options: ['Tidak Ditentukan', 'Utara', 'Timur', 'Selatan', 'Barat', 'Timur Laut', 'Tenggara', 'Barat Daya', 'Barat Laut'], required: false, system: true },
           { key: 'floors', label: 'Jumlah Lantai', type: 'select', options: ['1 Lantai', '2 Lantai', '3 Lantai', '3+ Lantai'], required: false, system: true },
           { key: 'specs', label: 'Spesifikasi Lengkap', type: 'textarea', required: true, system: true },
@@ -625,7 +627,7 @@
           { id: 'b2', name: 'Clara Natalia', phone: '6281298765402', leadSource: 'Instagram', propertyType: 'Ruko', seekMode: 'Beli', preferredCity: 'Kota Malang', entryDate: '2026-11-25', lastFollowUpDate: '2026-11-25', nextTask: 'Kirim rincian simulasi & penawaran harga', followUpDate: '2026-11-26', need: 'Ruko 2 lantai parkir luas area Suhat', budget: 2400000000, minLandArea: 80, minBedrooms: 0, facing: 'Bebas / Semua Arah', floors: '2 Lantai', status: 'Negosiasi', matchStatus: 'Sudah Ada Unit Cocok' }
         ],
         properties: [
-          { id: 'p1', title: 'Rumah Minimalis Ijen', province: 'Jawa Timur', city: 'Kota Malang', district: 'Klojen', address: 'Jl. Ijen Blok A-12', type: 'Rumah', propertyStatus: 'Jual', urgency: 'Butuh Cepat (BU)', availability: 'Tersedia', sourceType: 'Listing Sendiri', coAgentName: '', certificate: 'SHM', certificateStatus: 'On Hand', price: 1450000000, landArea: 120, buildingArea: 95, bedrooms: 3, facing: 'Timur', floors: '1 Lantai', specs: 'LT 120 / LB 95, 3 KT, 2 KM, Hadap Timur, 1 Lantai', ownerId: 'o1' },
+          { id: 'p1', title: 'Rumah Minimalis Ijen', province: 'Jawa Timur', city: 'Kota Malang', district: 'Klojen', address: 'Jl. Ijen Blok A-12', type: 'Rumah', propertyStatus: 'Jual', urgency: 'Butuh Cepat (BU)', availability: 'Tersedia', sourceType: 'Listing Sendiri', coAgentName: '', certificate: 'SHM', certificateStatus: 'On Hand', price: 1450000000, landArea: 120, buildingArea: 95, bedrooms: 3, bathrooms: 2, facing: 'Timur', floors: '1 Lantai', specs: 'LT 120 / LB 95, 3 KT, 2 KM, Hadap Timur, 1 Lantai', ownerId: 'o1' },
           { id: 'p2', title: 'Ruko 2 Lantai Suhat', province: 'Jawa Timur', city: 'Kota Malang', district: 'Lowokwaru', address: 'Jl. Soekarno Hatta 88', type: 'Ruko', propertyStatus: 'Jual', urgency: 'Harga Pasar', availability: 'Tersedia', sourceType: 'Co-Broke Agent Lain', coAgentId: 'ca1', coAgentName: 'Rizal Pratama (Partner Malang) - 6281234560099', certificate: 'SHM', certificateStatus: 'Di Bank', price: 2300000000, landArea: 90, buildingArea: 160, bedrooms: 2, facing: 'Selatan', floors: '2 Lantai', specs: 'LT 90 / LB 160, 2 Lantai, Hadap Selatan', ownerId: '' }
         ],
         deals: [
@@ -682,6 +684,12 @@
             db.schemas[m] = JSON.parse(JSON.stringify(defList));
             return;
           }
+          db.schemas[m].forEach(function (item) {
+            if (!item) return;
+            if (item.key === 'bedrooms' && item.label === 'Jumlah Kamar Tidur') item.label = 'Kamar Tidur';
+            if (item.key === 'minBedrooms' && item.label === 'Jumlah Kamar Tidur Min') item.label = 'Kamar Tidur Min';
+            if (item.key === 'bathrooms' && item.label === 'Jumlah Kamar Mandi') item.label = 'Kamar Mandi';
+          });
           var existingKeys = {};
           db.schemas[m].forEach(function (item) {
             if (item && item.key) existingKeys[item.key] = true;
@@ -690,6 +698,10 @@
             if (!existingKeys[defItem.key]) {
               var clone = JSON.parse(JSON.stringify(defItem));
               var insertAt = Math.min(idx, db.schemas[m].length);
+              if (defItem.key === 'bathrooms') {
+                var bedIdx = db.schemas[m].findIndex(function (it) { return it && it.key === 'bedrooms'; });
+                if (bedIdx !== -1) insertAt = bedIdx + 1;
+              }
               db.schemas[m].splice(insertAt, 0, clone);
             }
           });
@@ -925,13 +937,15 @@
 
       function extractSpecsFromText(txt) {
         var s = String(txt || '');
-        var res = { landArea: 0, buildingArea: 0, bedrooms: 0, facing: '', floors: '' };
+        var res = { landArea: 0, buildingArea: 0, bedrooms: 0, bathrooms: 0, facing: '', floors: '' };
         var mLt = s.match(/(?:lt|luas\s*tanah)\s*[:=]?\s*(\d+(?:[.,]\d+)?)/i);
         if (mLt) res.landArea = Number(mLt[1].replace(',', '.'));
         var mLb = s.match(/(?:lb|luas\s*bangunan)\s*[:=]?\s*(\d+(?:[.,]\d+)?)/i);
         if (mLb) res.buildingArea = Number(mLb[1].replace(',', '.'));
         var mKt = s.match(/(?:kt|kamar\s*tidur|k\.\s*tidur)\s*[:=]?\s*(\d+)/i);
         if (mKt) res.bedrooms = Number(mKt[1]);
+        var mKm = s.match(/(?:km|kamar\s*mandi|k\.\s*mandi)\s*[:=]?\s*(\d+)/i);
+        if (mKm) res.bathrooms = Number(mKm[1]);
         var mFl = s.match(/(?:(\d+)\s*lantai|lantai\s*(\d+))/i);
         if (mFl) {
           var fNum = Number(mFl[1] || mFl[2]);
@@ -961,6 +975,7 @@
           landArea: Number(p.landArea || 0) || parsed.landArea,
           buildingArea: Number(p.buildingArea || 0) || parsed.buildingArea,
           bedrooms: Number(p.bedrooms || 0) || parsed.bedrooms,
+          bathrooms: Number(p.bathrooms || 0) || parsed.bathrooms,
           facing: (p.facing && p.facing !== 'Tidak Ditentukan') ? p.facing : parsed.facing,
           floors: p.floors || parsed.floors
         };
@@ -1506,6 +1521,7 @@
                 if (normPType !== 'Tanah') {
                   if (ps.buildingArea > 0) chips.push('LB ' + ps.buildingArea + 'm²');
                   if (ps.bedrooms > 0) chips.push(ps.bedrooms + ' KT');
+                  if (ps.bathrooms > 0) chips.push(ps.bathrooms + ' KM');
                   if (ps.floors) chips.push(ps.floors);
                 }
                 if (ps.facing) chips.push('Hadap ' + ps.facing);
@@ -2021,9 +2037,11 @@
           }).join('') : "<tr><td colspan='5' style='color:#64748b;'>Belum ada data agent rekanan. Klik <b>+ Tambah Agent Rekanan</b>.</td></tr>";
         }
 
-        document.getElementById('settingsBody').innerHTML = list.map(function (f, idx) {
+        var sBody = document.getElementById('settingsBody');
+        sBody.innerHTML = list.map(function (f, idx) {
           var optText = f.options && f.options.length ? f.options.join(', ') : '-';
-          return '<tr>' +
+          return "<tr draggable='true' data-fidx='" + idx + "' style='transition:background 0.12s;'>" +
+            "<td style='text-align:center;cursor:grab;user-select:none;color:#64748b;font-weight:700;font-size:15px;' title='Tarik untuk menggeser urutan field'>&#8942;&#8942;</td>" +
             '<td><b>' + esc(f.label) + "</b><div style='font-size:11px;color:#94a3b8;'>key: " + esc(f.key) + '</div></td>' +
             '<td>' + esc(typeLabels[f.type] || f.type) + '</td>' +
             "<td style='max-width:260px;font-size:12px;color:#475569;'>" + esc(optText) + '</td>' +
@@ -2035,6 +2053,62 @@
             '</div></td>' +
           '</tr>';
         }).join('');
+
+        var draggedFieldIdx = null;
+        var fieldRows = sBody.querySelectorAll('tr[data-fidx]');
+        for (var r = 0; r < fieldRows.length; r++) {
+          fieldRows[r].addEventListener('dragstart', function (e) {
+            draggedFieldIdx = Number(this.getAttribute('data-fidx'));
+            this.style.opacity = '0.55';
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              try { e.dataTransfer.setData('text/plain', String(draggedFieldIdx)); } catch (err) {}
+            }
+          });
+          fieldRows[r].addEventListener('dragend', function () {
+            this.style.opacity = '';
+            for (var k = 0; k < fieldRows.length; k++) {
+              fieldRows[k].style.borderTop = '';
+              fieldRows[k].style.borderBottom = '';
+              fieldRows[k].style.background = '';
+            }
+            draggedFieldIdx = null;
+          });
+          fieldRows[r].addEventListener('dragover', function (e) {
+            e.preventDefault();
+            var targetIdx = Number(this.getAttribute('data-fidx'));
+            if (draggedFieldIdx === null || draggedFieldIdx === targetIdx) return;
+            this.style.background = '#ecfdf5';
+            if (draggedFieldIdx < targetIdx) {
+              this.style.borderBottom = '2px solid #059669';
+              this.style.borderTop = '';
+            } else {
+              this.style.borderTop = '2px solid #059669';
+              this.style.borderBottom = '';
+            }
+          });
+          fieldRows[r].addEventListener('dragleave', function () {
+            this.style.borderTop = '';
+            this.style.borderBottom = '';
+            this.style.background = '';
+          });
+          fieldRows[r].addEventListener('drop', function (e) {
+            e.preventDefault();
+            var targetIdx = Number(this.getAttribute('data-fidx'));
+            var fromIdx = draggedFieldIdx;
+            if (fromIdx === null && e.dataTransfer) {
+              var raw = e.dataTransfer.getData('text/plain');
+              if (raw !== '') fromIdx = Number(raw);
+            }
+            if (fromIdx === null || isNaN(fromIdx) || fromIdx === targetIdx) return;
+            var arr = getSchema(currentSettingMenu);
+            if (fromIdx < 0 || fromIdx >= arr.length || targetIdx < 0 || targetIdx >= arr.length) return;
+            var moved = arr.splice(fromIdx, 1)[0];
+            arr.splice(targetIdx, 0, moved);
+            addActivity('Mengubah urutan field "' + moved.label + '" pada menu ' + currentSettingMenu + '.');
+            saveDb();
+          });
+        }
       }
 
       function opts(arr, sel) {
