@@ -293,6 +293,17 @@
             <option value='Tersedia'>Tersedia</option>
             <option value='Terjual / Tersewa'>Terjual / Tersewa</option>
           </select>
+          <select id='fPropMarket'>
+            <option value=''>Primary / Secondary</option>
+            <option value='Primary (Developer)'>Primary (Developer)</option>
+            <option value='Secondary'>Secondary</option>
+          </select>
+          <select id='fPropFurnish'>
+            <option value=''>Semua Perabotan</option>
+            <option value='Furnished'>Furnished</option>
+            <option value='Semi-Furnished'>Semi-Furnished</option>
+            <option value='Unfurnished'>Unfurnished</option>
+          </select>
           <select id='fPropSource'>
             <option value=''>Semua Sumber Listing</option>
             <option value='Listing Sendiri'>Listing Sendiri</option>
@@ -580,6 +591,7 @@
           { key: 'type', label: 'Tipe Properti', type: 'select', options: ['Rumah', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'], required: true, system: true },
           { key: 'propertyStatus', label: 'Status Property', type: 'select', options: ['Jual', 'Sewa', 'Jual & Sewa'], required: true, system: true },
           { key: 'urgency', label: 'Urgensi', type: 'select', options: ['Butuh Cepat (BU)', 'Harga Pasar', 'Overprice'], required: true, system: true },
+          { key: 'marketType', label: 'Jenis Pasar (Primary / Secondary)', type: 'select', options: ['Secondary', 'Primary (Developer)'], required: true, system: true },
           { key: 'availability', label: 'Ketersediaan Unit', type: 'select', options: ['Tersedia', 'Terjual / Tersewa'], required: true, system: true },
           { key: 'sourceType', label: 'Sumber Listing', type: 'select', options: ['Listing Sendiri', 'Co-Broke Agent Lain'], required: true, system: true },
           { key: 'coAgentName', label: 'Nama & WA Agent Rekanan', type: 'text', required: false, system: true },
@@ -595,6 +607,7 @@
           { key: 'bathrooms', label: 'Kamar Mandi', type: 'number', required: false, system: true },
           { key: 'facing', label: 'Hadap Rumah / Properti', type: 'select', options: ['Tidak Ditentukan', 'Utara', 'Timur', 'Selatan', 'Barat', 'Timur Laut', 'Tenggara', 'Barat Daya', 'Barat Laut'], required: false, system: true },
           { key: 'floors', label: 'Jumlah Lantai', type: 'select', options: ['1 Lantai', '2 Lantai', '3 Lantai', '3+ Lantai'], required: false, system: true },
+          { key: 'furnishing', label: 'Kondisi Perabotan', type: 'select', options: ['Unfurnished', 'Semi-Furnished', 'Furnished'], required: false, system: true },
           { key: 'specs', label: 'Spesifikasi Lengkap', type: 'textarea', required: true, system: true },
           { key: 'ownerId', label: 'Pemilik Properti (Jika Listing Sendiri)', type: 'owner_select', required: false, system: true },
           { key: 'coAgentId', label: 'Agent Rekanan (Jika Co-Broke Agent Lain)', type: 'coagent_select', required: false, system: true }
@@ -709,6 +722,12 @@
               } else if (defItem.key === 'rentPrice') {
                 var prIdx = db.schemas[m].findIndex(function (it) { return it && it.key === 'price'; });
                 if (prIdx !== -1) insertAt = prIdx + 1;
+              } else if (defItem.key === 'marketType') {
+                var avIdx = db.schemas[m].findIndex(function (it) { return it && it.key === 'availability'; });
+                if (avIdx !== -1) insertAt = avIdx;
+              } else if (defItem.key === 'furnishing') {
+                var flIdx = db.schemas[m].findIndex(function (it) { return it && it.key === 'floors'; });
+                if (flIdx !== -1) insertAt = flIdx + 1;
               }
               db.schemas[m].splice(insertAt, 0, clone);
             }
@@ -1516,6 +1535,8 @@
         var fStatus = document.getElementById('fPropStatus').value;
         var fUrgency = document.getElementById('fPropUrgency').value;
         var fAvail = document.getElementById('fPropAvail').value;
+        var fMarket = document.getElementById('fPropMarket') ? document.getElementById('fPropMarket').value : '';
+        var fFurnish = document.getElementById('fPropFurnish') ? document.getElementById('fPropFurnish').value : '';
         var fSource = document.getElementById('fPropSource') ? document.getElementById('fPropSource').value : '';
         var fCity = document.getElementById('fPropCity').value;
         var fDistrict = document.getElementById('fPropDistrict') ? document.getElementById('fPropDistrict').value : '';
@@ -1528,6 +1549,8 @@
           if (fStatus && !propSupportsMode(p, fStatus)) return false;
           if (fUrgency && (p.urgency || '') !== fUrgency) return false;
           if (fAvail && (p.availability || 'Tersedia') !== fAvail) return false;
+          if (fMarket && (p.marketType || 'Secondary') !== fMarket) return false;
+          if (fFurnish && (p.furnishing || '') !== fFurnish) return false;
           if (fSource && (p.sourceType || 'Listing Sendiri') !== fSource) return false;
           if (fCity && p.city !== fCity) return false;
           if (fDistrict && (p.district || '') !== fDistrict) return false;
@@ -1554,6 +1577,7 @@
               "<div style='display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;'>" +
                 "<span style='font-size:11px;font-weight:700;color:#047857;'>" + esc(normPType) + ' &bull; ' + esc(p.propertyStatus || 'Jual') + '</span>' +
                 "<div style='display:flex;gap:4px;align-items:center;'>" +
+                  ((p.marketType || 'Secondary') === 'Primary (Developer)' ? "<span class='tag tag-blue' style='margin-top:0;'>Primary</span>" : "<span class='tag' style='margin-top:0;'>Secondary</span>") +
                   ((p.sourceType || 'Listing Sendiri') === 'Co-Broke Agent Lain' ? "<span class='tag tag-blue' style='margin-top:0;'>Co-Broke Agent</span>" : "<span class='tag' style='margin-top:0;'>Listing Sendiri</span>") +
                   (p.urgency ? "<span class='tag " + (String(p.urgency).indexOf('Cepat') !== -1 ? 'tag-amber' : (p.urgency === 'Overprice' ? 'tag-red' : 'tag-blue')) + "' style='margin-top:0;'>" + esc(p.urgency) + '</span>' : '') +
                   "<span class='tag " + (isSold ? 'tag-gray' : 'tag-green') + "' style='margin-top:0;'>" + esc(p.availability || 'Tersedia') + '</span>' +
@@ -1574,6 +1598,7 @@
                   if (ps.floors) chips.push(ps.floors);
                 }
                 if (ps.facing) chips.push('Hadap ' + ps.facing);
+                if (p.furnishing) chips.push(p.furnishing);
                 return chips.length ? "<div style='margin-top:5px;'>" + chips.map(function (c) { return "<span class='tag tag-blue'>" + esc(c) + '</span>'; }).join('') + '</div>' : '';
               })() +
               (hasField('property', 'specs') ? "<div style='font-size:12px;margin-top:6px;white-space:pre-line;'>" + esc(p.specs || '') + '</div>' : '') +
@@ -2983,7 +3008,7 @@
         refreshMatchBtn.addEventListener('click', function () { renderMatchmakerTab(true); });
       }
 
-      ['fPropType', 'fPropStatus', 'fPropUrgency', 'fPropAvail', 'fPropSource', 'fPropCity', 'fPropDistrict', 'fLeadFu', 'fLeadStatus', 'fLeadMatch', 'fLeadType'].forEach(function (id) {
+      ['fPropType', 'fPropStatus', 'fPropUrgency', 'fPropAvail', 'fPropMarket', 'fPropFurnish', 'fPropSource', 'fPropCity', 'fPropDistrict', 'fLeadFu', 'fLeadStatus', 'fLeadMatch', 'fLeadType'].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.addEventListener('change', render);
       });
@@ -3001,6 +3026,8 @@
         document.getElementById('fPropStatus').value = '';
         document.getElementById('fPropUrgency').value = '';
         document.getElementById('fPropAvail').value = '';
+        if (document.getElementById('fPropMarket')) document.getElementById('fPropMarket').value = '';
+        if (document.getElementById('fPropFurnish')) document.getElementById('fPropFurnish').value = '';
         if (document.getElementById('fPropSource')) document.getElementById('fPropSource').value = '';
         document.getElementById('fPropCity').value = '';
         if (document.getElementById('fPropDistrict')) document.getElementById('fPropDistrict').value = '';
