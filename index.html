@@ -6,64 +6,72 @@
   <title>MalangJualRumah CRM v13</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, sans-serif; background: #f8fafc; color: #0f172a; }
+    body { margin: 0; font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f3f6f5; color: #0f172a; line-height: 1.45; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+    h2, h3, h4 { letter-spacing: -0.02em; color: #0f172a; }
     .hidden { display: none !important; }
-    .topbar { background: #fff; border-bottom: 1px solid #e2e8f0; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 16px; }
-    .logo { width: 32px; height: 32px; border-radius: 8px; background: #059669; color: #fff; display: flex; align-items: center; justify-content: center; }
-    .badge { font-size: 11px; background: #ecfdf5; color: #047857; padding: 2px 8px; border-radius: 99px; }
-    .search { flex: 1; max-width: 340px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f1f5f9; }
+    .topbar { background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(10px); border-bottom: 1px solid #e2e8f0; padding: 11px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); }
+    .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 16px; letter-spacing: -0.02em; }
+    .logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #10b981, #047857); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.22); }
+    .badge { font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 2px 8px; border-radius: 99px; font-weight: 700; }
+    .search { flex: 1; max-width: 360px; padding: 8px 13px; border: 1px solid #cbd5e1; border-radius: 10px; background: #f8fafc; font-size: 13px; transition: all 0.15s ease; }
+    .search:focus { outline: none; background: #fff; border-color: #059669; box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12); }
     .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .btn { padding: 7px 11px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-weight: 600; font-size: 12px; cursor: pointer; }
-    .btn:hover { background: #f1f5f9; }
-    .btn-sm { padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; background: #fff; color: #334155; font-weight: 600; font-size: 11px; cursor: pointer; }
-    .btn-sm:hover { background: #f1f5f9; }
-    .btn-edit { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
+    .btn { padding: 7px 12px; border-radius: 9px; border: 1px solid #e2e8f0; background: #fff; color: #334155; font-weight: 600; font-size: 12px; cursor: pointer; transition: all 0.15s ease; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03); }
+    .btn:hover { background: #f8fafc; border-color: #cbd5e1; transform: translateY(-0.5px); }
+    .btn-sm { padding: 5px 10px; border-radius: 7px; border: 1px solid #e2e8f0; background: #fff; color: #334155; font-weight: 600; font-size: 11px; cursor: pointer; transition: all 0.15s ease; }
+    .btn-sm:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn-edit { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
     .btn-edit:hover { background: #dbeafe; }
-    .btn-del { border-color: #fca5a5; background: #fef2f2; color: #b91c1c; }
+    .btn-del { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
     .btn-del:hover { background: #fee2e2; }
-    .btn-match { border-color: #6ee7b7; background: #ecfdf5; color: #047857; }
-    .btn-match:hover { background: #d1fae5; }
-    .btn-primary { padding: 9px 14px; border-radius: 8px; border: none; background: #059669; color: #fff; font-weight: 600; cursor: pointer; }
-    .btn-primary:hover { background: #047857; }
-    .btn-wa { display: inline-block; padding: 4px 8px; border-radius: 6px; background: #059669; color: #fff; text-decoration: none; font-size: 11px; font-weight: 600; }
-    .layout { display: flex; min-height: calc(100vh - 54px); }
-    .sidebar { width: 225px; background: #fff; border-right: 1px solid #e2e8f0; padding: 12px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
-    .nav-btn { width: 100%; text-align: left; padding: 10px 12px; border: none; border-radius: 8px; background: transparent; color: #475569; font-weight: 600; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-    .nav-btn.active { background: #059669; color: #fff; }
-    .nav-pill { font-size: 11px; background: #ef4444; color: #fff; padding: 1px 6px; border-radius: 99px; font-weight: 700; }
-    .status { margin-top: auto; padding: 10px; border-radius: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 12px; }
-    .content { flex: 1; padding: 20px; max-width: 1280px; margin: 0 auto; width: 100%; }
-    .head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-    .filter-bar { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .filter-bar select, .filter-bar input { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 7px; font-size: 12px; background: #f8fafc; }
-    .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
-    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-    .grid5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; }
-    .prop-card { cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; justify-content: space-between; }
-    .prop-card:hover { border-color: #059669; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06); }
-    .col { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px; min-height: 340px; }
-    .dcard { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; margin-top: 8px; cursor: grab; }
-    .table-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow-x: auto; }
+    .btn-match { border-color: #6ee7b7; background: #059669; color: #fff; box-shadow: 0 1px 3px rgba(5, 150, 105, 0.22); }
+    .btn-match:hover { background: #047857; border-color: #047857; }
+    .btn-primary { padding: 9px 15px; border-radius: 10px; border: none; background: linear-gradient(135deg, #10b981, #059669); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.15s ease; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.24); }
+    .btn-primary:hover { background: linear-gradient(135deg, #059669, #047857); transform: translateY(-0.5px); }
+    .btn-wa { display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 7px; background: #059669; color: #fff; text-decoration: none; font-size: 11px; font-weight: 600; transition: background 0.15s ease; }
+    .btn-wa:hover { background: #047857; }
+    .layout { display: flex; min-height: calc(100vh - 56px); }
+    .sidebar { width: 232px; background: #ffffff; border-right: 1px solid #e2e8f0; padding: 14px 12px; display: flex; flex-direction: column; gap: 5px; flex-shrink: 0; }
+    .nav-btn { width: 100%; text-align: left; padding: 10px 13px; border: none; border-radius: 9px; background: transparent; color: #475569; font-weight: 600; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: all 0.15s ease; }
+    .nav-btn:hover { background: #f1f5f9; color: #0f172a; }
+    .nav-btn.active { background: #ecfdf5; color: #047857; font-weight: 700; box-shadow: inset 3px 0 0 #059669; }
+    .nav-pill { font-size: 10px; background: #ef4444; color: #fff; padding: 2px 6px; border-radius: 99px; font-weight: 700; }
+    .status { margin-top: auto; padding: 11px 12px; border-radius: 11px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: 12px; }
+    .content { flex: 1; padding: 22px 24px; max-width: 1320px; margin: 0 auto; width: 100%; }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-bar { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 14px; margin-bottom: 16px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03); }
+    .filter-bar select, .filter-bar input { padding: 7px 11px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12px; background: #f8fafc; color: #1e293b; font-weight: 500; transition: all 0.15s ease; }
+    .filter-bar select:focus, .filter-bar input:focus { outline: none; background: #fff; border-color: #059669; box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.12); }
+    .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .grid5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); }
+    .prop-card { cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease; display: flex; flex-direction: column; justify-content: space-between; padding: 16px 18px; }
+    .prop-card:hover { transform: translateY(-2px); border-color: #10b981; box-shadow: 0 10px 22px -6px rgba(15, 23, 42, 0.08); }
+    .col { background: #eef2f0; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; min-height: 360px; }
+    .dcard { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 10px; cursor: grab; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); transition: box-shadow 0.15s ease, transform 0.15s ease; }
+    .dcard:hover { box-shadow: 0 6px 14px rgba(15, 23, 42, 0.07); transform: translateY(-1px); }
+    .table-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; overflow-x: auto; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
-    th { background: #f8fafc; white-space: nowrap; }
-    .act-group { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
-    .modal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
-    .modal-card { background: #fff; border-radius: 12px; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; padding: 18px; }
-    .field { margin-bottom: 11px; }
-    .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #334155; }
-    .field input, .field select, .field textarea { width: 100%; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-family: inherit; }
-    .field textarea { resize: vertical; line-height: 1.45; }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    .tag { display: inline-block; font-size: 11px; background: #f1f5f9; padding: 2px 7px; border-radius: 6px; margin-top: 4px; margin-right: 4px; }
-    .tag-green { background: #ecfdf5; color: #047857; font-weight: 700; }
-    .tag-blue { background: #eff6ff; color: #1d4ed8; font-weight: 700; }
-    .tag-red { background: #fef2f2; color: #b91c1c; font-weight: 700; }
-    .tag-amber { background: #fffbeb; color: #b45309; font-weight: 700; }
+    th, td { padding: 11px 14px; border-bottom: 1px solid #eef2f6; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; white-space: nowrap; font-weight: 700; font-size: 12px; color: #475569; }
+    tbody tr:hover { background: #f8fafc; }
+    .act-group { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 50; }
+    .modal-card { background: #fff; border-radius: 16px; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; padding: 20px 22px; box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: #334155; }
+    .field input, .field select, .field textarea { width: 100%; padding: 8px 11px; border: 1px solid #cbd5e1; border-radius: 9px; font-size: 13px; font-family: inherit; background: #fff; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+    .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: #059669; box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12); }
+    .field textarea { resize: vertical; line-height: 1.5; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+    .tag { display: inline-block; font-size: 11px; font-weight: 600; background: #f1f5f9; color: #475569; padding: 3px 8px; border-radius: 99px; margin-top: 4px; margin-right: 4px; }
+    .tag-green { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-weight: 700; }
+    .tag-blue { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; font-weight: 600; }
+    .tag-red { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; font-weight: 700; }
+    .tag-amber { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; font-weight: 700; }
     .tag-gray { background: #e2e8f0; color: #334155; font-weight: 700; }
     .sys-pill { font-size: 10px; background: #e2e8f0; color: #475569; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
     .custom-pill { font-size: 10px; background: #fef3c7; color: #92400e; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
@@ -154,7 +162,10 @@
       navigator.serviceWorker.register('./sw.js');
     }
   </script>
-  <meta name='theme-color' content='#059669' />
+  <meta name='theme-color' content='#047857' />
+  <link rel='preconnect' href='https://fonts.googleapis.com' />
+  <link rel='preconnect' href='https://fonts.gstatic.com' crossorigin />
+  <link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap' rel='stylesheet' />
   <script src='https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js'></script>
   <script src='https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js'></script>
   <script src='https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js'></script>
@@ -1572,21 +1583,23 @@
             return "<div style='font-size:12px;color:#334155;margin-top:3px;'><b>" + esc(cf.label) + ':</b> ' + esc(cf.type === 'price' ? rp(v) : v) + '</div>';
           }).join('');
 
+          var isBuUnit = String(p.urgency || '').indexOf('Cepat') !== -1;
+          var isCoUnit = (p.sourceType || 'Listing Sendiri') === 'Co-Broke Agent Lain';
+          var mktShort = (p.marketType || 'Secondary') === 'Primary (Developer)' ? 'Primary' : 'Secondary';
           return "<div class='card prop-card' data-card-prop='" + p.id + "'>" +
             '<div>' +
-              "<div style='display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;'>" +
-                "<span style='font-size:11px;font-weight:700;color:#047857;'>" + esc(normPType) + ' &bull; ' + esc(p.propertyStatus || 'Jual') + '</span>' +
-                "<div style='display:flex;gap:4px;align-items:center;'>" +
-                  ((p.marketType || 'Secondary') === 'Primary (Developer)' ? "<span class='tag tag-blue' style='margin-top:0;'>Primary</span>" : "<span class='tag' style='margin-top:0;'>Secondary</span>") +
-                  ((p.sourceType || 'Listing Sendiri') === 'Co-Broke Agent Lain' ? "<span class='tag tag-blue' style='margin-top:0;'>Co-Broke Agent</span>" : "<span class='tag' style='margin-top:0;'>Listing Sendiri</span>") +
-                  (p.urgency ? "<span class='tag " + (String(p.urgency).indexOf('Cepat') !== -1 ? 'tag-amber' : (p.urgency === 'Overprice' ? 'tag-red' : 'tag-blue')) + "' style='margin-top:0;'>" + esc(p.urgency) + '</span>' : '') +
-                  "<span class='tag " + (isSold ? 'tag-gray' : 'tag-green') + "' style='margin-top:0;'>" + esc(p.availability || 'Tersedia') + '</span>' +
+              "<div style='display:flex;justify-content:space-between;align-items:flex-start;gap:8px;'>" +
+                "<span style='font-size:11px;font-weight:700;letter-spacing:0.02em;color:#047857;text-transform:uppercase;'>" + esc(normPType) + ' &bull; ' + esc(p.propertyStatus || 'Jual') + '</span>' +
+                "<div style='display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;'>" +
+                  "<span class='tag' style='margin-top:0;margin-right:0;'>" + esc(mktShort) + '</span>' +
+                  (isBuUnit ? "<span class='tag tag-amber' style='margin-top:0;margin-right:0;'>BU</span>" : (p.urgency === 'Overprice' ? "<span class='tag tag-red' style='margin-top:0;margin-right:0;'>Overprice</span>" : '')) +
+                  "<span class='tag " + (isSold ? 'tag-gray' : 'tag-green') + "' style='margin-top:0;margin-right:0;'>" + esc(p.availability || 'Tersedia') + '</span>' +
                 '</div>' +
               '</div>' +
-              "<div style='font-weight:700;font-size:15px;margin-top:4px;'>" + esc(p.title) + '</div>' +
-              (loc ? "<div style='font-size:12px;color:#475569;margin-top:4px;'>" + esc(loc) + '</div>' : '') +
-              (hasField('property', 'address') ? "<div style='font-size:12px;color:#64748b;'>Alamat: " + esc(p.address || '-') + '</div>' : '') +
-              (hasField('property', 'certificate') ? "<div class='tag'>Sertifikat: " + esc(p.certificate || '-') + ' (' + esc(p.certificateStatus || '-') + ')</div>' : '') +
+              "<div style='font-weight:800;font-size:16px;line-height:1.35;color:#0f172a;margin-top:6px;'>" + esc(p.title) + '</div>' +
+              (loc ? "<div style='font-size:12px;color:#475569;font-weight:500;margin-top:4px;'>" + esc(loc) + '</div>' : '') +
+              (hasField('property', 'address') ? "<div style='font-size:12px;color:#64748b;margin-top:1px;'>" + esc(p.address || '-') + '</div>' : '') +
+              (hasField('property', 'certificate') ? "<div style='margin-top:6px;'><span class='tag' style='margin-top:0;'>" + esc(p.certificate || '-') + ' &bull; ' + esc(p.certificateStatus || '-') + '</span></div>' : '') +
               (function () {
                 var ps = getNormalizedPropSpecs(p);
                 var chips = [];
@@ -1599,22 +1612,26 @@
                 }
                 if (ps.facing) chips.push('Hadap ' + ps.facing);
                 if (p.furnishing) chips.push(p.furnishing);
-                return chips.length ? "<div style='margin-top:5px;'>" + chips.map(function (c) { return "<span class='tag tag-blue'>" + esc(c) + '</span>'; }).join('') + '</div>' : '';
+                return chips.length ? "<div style='margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;'>" + chips.map(function (c) { return "<span class='tag tag-blue' style='margin-top:0;margin-right:0;'>" + esc(c) + '</span>'; }).join('') + '</div>' : '';
               })() +
-              (hasField('property', 'specs') ? "<div style='font-size:12px;margin-top:6px;white-space:pre-line;'>" + esc(p.specs || '') + '</div>' : '') +
+              (hasField('property', 'specs') && p.specs ? "<div style='font-size:12px;color:#475569;margin-top:8px;white-space:pre-line;line-height:1.45;'>" + esc(p.specs) + '</div>' : '') +
               customHtml +
             '</div>' +
-            '<div>' +
-              "<div style='font-weight:700;color:#059669;margin-top:10px;font-size:15px;'>" + formatPropPriceSummary(p) + '</div>' +
-              "<div style='font-size:12px;color:#64748b;margin-top:2px;'>" +
-                ((p.sourceType || 'Listing Sendiri') === 'Co-Broke Agent Lain'
-                  ? "Agent Rekanan: <span style='color:#1d4ed8;font-weight:600;'>" + esc(p.coAgentName || '-') + '</span>'
-                  : 'Pemilik: ' + esc(own ? own.name : '-')) +
+            "<div style='margin-top:12px;padding-top:10px;border-top:1px solid #f1f5f9;'>" +
+              "<div style='background:#f8fafc;border:1px solid #eef2f6;border-radius:10px;padding:8px 10px;'>" +
+                "<div style='font-weight:800;color:#047857;font-size:15px;'>" + formatPropPriceSummary(p) + '</div>' +
+                "<div style='font-size:11px;color:#64748b;margin-top:3px;'>" +
+                  (isCoUnit
+                    ? "<span style='color:#047857;font-weight:700;'>Co-Broke</span> &bull; " + esc(p.coAgentName || '-')
+                    : "<span style='color:#334155;font-weight:600;'>Listing Sendiri</span> &bull; " + esc(own ? own.name : '-')) +
+                '</div>' +
               '</div>' +
-              "<div class='act-group' style='margin-top:10px;padding-top:8px;border-top:1px solid #e2e8f0;'>" +
+              "<div class='act-group' style='margin-top:10px;justify-content:space-between;'>" +
                 "<button type='button' class='btn-sm btn-match' data-match-prop='" + p.id + "'>Cari Leads</button>" +
-                "<button type='button' class='btn-sm btn-edit' data-edit-prop='" + p.id + "'>Edit</button>" +
-                "<button type='button' class='btn-sm btn-del' data-del-prop='" + p.id + "'>Hapus</button>" +
+                "<div class='act-group'>" +
+                  "<button type='button' class='btn-sm btn-edit' data-edit-prop='" + p.id + "'>Edit</button>" +
+                  "<button type='button' class='btn-sm btn-del' data-del-prop='" + p.id + "'>Hapus</button>" +
+                '</div>' +
               '</div>' +
             '</div>' +
           '</div>';
