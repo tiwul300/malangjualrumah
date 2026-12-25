@@ -1,4 +1,4 @@
-var CACHE_NAME = 'mjr-crm-v14';
+var CACHE_NAME = 'mjr-crm-v15';
 var ASSETS = [
   './',
   './index.html',

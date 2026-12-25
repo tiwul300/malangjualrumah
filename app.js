@@ -889,6 +889,74 @@
         }
       }
 
+      
+      var propSummaryOpen = false;
+      var togglePropSummaryBtn = document.getElementById('togglePropSummaryBtn');
+      if (togglePropSummaryBtn) {
+        togglePropSummaryBtn.addEventListener('click', function () {
+          propSummaryOpen = !propSummaryOpen;
+          this.setAttribute('aria-expanded', String(propSummaryOpen));
+          renderPropSummaryPanel();
+        });
+      }
+
+      function renderPropSummaryPanel() {
+        var panel = document.getElementById('propSummaryPanel');
+        if (!panel) return;
+        if (!propSummaryOpen) {
+          panel.classList.add('hidden');
+          return;
+        }
+        panel.classList.remove('hidden');
+
+        var types = ['Rumah', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'];
+        var activeType = document.getElementById('fPropType') ? document.getElementById('fPropType').value : '';
+
+        var chips = types.map(function (tp) {
+          var items = db.properties.filter(function (p) {
+            return (normalizeTypeLabel(p.type, p.title + ' ' + p.specs) || p.type) === tp;
+          });
+          var avail = items.filter(function (p) { return (p.availability || 'Tersedia') === 'Tersedia'; }).length;
+          var forSale = items.filter(function (p) {
+            return (p.availability || 'Tersedia') === 'Tersedia' && propSupportsMode(p, 'Jual');
+          }).length;
+          var sold = items.length - avail;
+          var isActive = activeType === tp ? ' active' : '';
+          return "<button type='button' class='prop-stat-chip" + isActive + "' data-quick-type='" + esc(tp) + "'>" +
+            '<span>' + esc(tp) + '</span>' +
+            '<b>' + items.length + '</b>' +
+            "<span style='color:#64748b;font-size:11px;'>(Jual: " + forSale + ' &bull; Laku: ' + sold + ')</span>' +
+          '</button>';
+        }).join('');
+
+        panel.innerHTML =
+          "<div style='width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;'>" +
+            "<strong style='font-size:12px;color:#0f172a;'>Ringkasan Stok per Tipe (klik untuk filter)</strong>" +
+            "<button type='button' id='clearQuickTypeBtn' class='btn-sm'>Semua Tipe</button>" +
+          '</div>' +
+          chips;
+
+        panel.querySelectorAll('[data-quick-type]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var sel = document.getElementById('fPropType');
+            if (sel) {
+              sel.value = this.getAttribute('data-quick-type');
+              render();
+            }
+          });
+        });
+        var clrBtn = document.getElementById('clearQuickTypeBtn');
+        if (clrBtn) {
+          clrBtn.addEventListener('click', function () {
+            var sel = document.getElementById('fPropType');
+            if (sel) {
+              sel.value = '';
+              render();
+            }
+          });
+        }
+      }
+
       function render() {
         var q = qText.toLowerCase();
         var stages = getStages();
@@ -944,7 +1012,7 @@
             "<div style='font-size:12px;color:#059669;font-weight:700;margin-top:2px;'>" + formatPropPriceSummary(p) + (locText ? " <span style='color:#64748b;font-weight:400;'>&bull; " + esc(locText) + '</span>' : '') + '</div>' +
             "<div style='font-size:11px;color:#475569;'>Pemilik: " + esc(own ? own.name : '-') + (own ? ' (Komisi ' + esc(own.commission || 0) + '%)' : '') + '</div></div>' +
             "<div class='act-group'>" +
-              (((p.availability || 'Tersedia') !== 'Tersedia') ? "<span class='btn-sm btn-disabled' aria-disabled='true'>Sudah Deal / Tersewa</span>" : "<button type='button' class='btn-sm btn-match' data-match-prop='" + p.id + "'>Cari Leads</button>") +
+              (((p.availability || 'Tersedia') !== 'Tersedia') ? "<span class='btn-sm btn-disabled' aria-disabled='true'>Sudah Deal / Tersewa</span>" : (isSold ? "<span class='tag tag-gray' style='margin-top:0;'>Sudah Laku</span>" : "<button type='button' class='btn-sm btn-match' data-match-prop='" + p.id + "'>Cari Leads</button>")) +
               (own ? "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(own.phone, 'Halo ' + own.name + ', terkait unit ' + p.title) + "'>WA</a>" : '') +
             '</div></div>';
         }).join('') : "<div style='color:#94a3b8;font-size:13px;'>Belum ada listing BU.</div>";
@@ -1042,6 +1110,7 @@
         }
 
         updateCityAndDistrictFilterDropdowns();
+        renderPropSummaryPanel();
         var fType = document.getElementById('fPropType').value;
         var fStatus = document.getElementById('fPropStatus').value;
         var fUrgency = document.getElementById('fPropUrgency').value;
@@ -1086,7 +1155,7 @@
           var isBuUnit = String(p.urgency || '').indexOf('Cepat') !== -1;
           var isCoUnit = (p.sourceType || 'Listing Sendiri') === 'Co-Broke Agent Lain';
           var mktShort = (p.marketType || 'Secondary') === 'Primary (Developer)' ? 'Primary' : 'Secondary';
-          return "<div class='card prop-card' data-card-prop='" + p.id + "'>" +
+          return "<div class='card prop-card" + (isSold ? ' is-sold' : '') + "' data-card-prop='" + p.id + "'>" +
             '<div>' +
               "<div style='display:flex;justify-content:space-between;align-items:flex-start;gap:8px;'>" +
                 "<span style='font-size:11px;font-weight:700;letter-spacing:0.02em;color:#047857;text-transform:uppercase;'>" + esc(normPType) + ' &bull; ' + esc(p.propertyStatus || 'Jual') + '</span>' +
