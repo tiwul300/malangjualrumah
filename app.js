@@ -378,6 +378,35 @@
         }, btnLabel ? 12000 : 6000);
       }
 
+      var undoLockUntil = 0;
+
+      function recordAuditLog(action, targetType, targetId, summary) {
+        var entry = {
+          id: 'audit_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          action: action,
+          targetType: targetType,
+          targetId: targetId || '',
+          summary: summary || '',
+          actorEmail: (typeof cloudUser !== 'undefined' && cloudUser && cloudUser.email) ? cloudUser.email : 'local-only',
+          actorUid: (typeof cloudUser !== 'undefined' && cloudUser && cloudUser.uid) ? cloudUser.uid : '',
+          createdAt: new Date().toISOString()
+        };
+
+        if (!Array.isArray(db.auditLogs)) db.auditLogs = [];
+        db.auditLogs.unshift(entry);
+        if (db.auditLogs.length > 200) db.auditLogs = db.auditLogs.slice(0, 200);
+
+        if (typeof cloudEnabled !== 'undefined' && cloudEnabled && typeof cloudUser !== 'undefined' && cloudUser && typeof firestoreDb !== 'undefined' && firestoreDb) {
+          firestoreDb
+            .collection('mjr_workspaces')
+            .doc(cloudUser.uid)
+            .collection('audit_logs')
+            .doc(entry.id)
+            .set(entry)
+            .catch(function () {});
+        }
+      }
+
       function calcDealCommission(deal) {
         var prop = db.properties.find(function (p) { return p.id === deal.propertyId; });
         var own = prop ? db.owners.find(function (o) { return o.id === prop.ownerId; }) : null;
@@ -1177,6 +1206,7 @@
                 var lead = db.buyers.find(function (b) { return b.id === deal.buyerId; });
                 if (lead) lead.status = 'Deal';
                 addActivity('CLOSING: "' + deal.title + '" selesai (Komisi bersih ' + rp(calcDealCommission(deal).net) + ').');
+                recordAuditLog('DEAL_CLOSING', 'deal', deal.id, 'Closing transaksi: ' + (deal.title || '') + ' (' + rp(deal.value) + ')');
               } else {
                 addActivity('Transaksi "' + deal.title + '" dipindah ke ' + st + '.');
               }
@@ -1625,10 +1655,20 @@
           var reader = new FileReader();
           reader.onload = function (ev) {
             try {
-              var imported = JSON.parse(ev.target.result);
-              if (!imported || typeof imported !== 'object') throw new Error('Format tidak valid');
+              var rawParsed = JSON.parse(ev.target.result);
+              if (!rawParsed || typeof rawParsed !== 'object') throw new Error('Format tidak valid');
+              var imported = (rawParsed.data && typeof rawParsed.data === 'object' && rawParsed.meta) ? rawParsed.data : rawParsed;
+              var metaInfo = rawParsed.meta ? ('\nTanggal Backup: ' + (rawParsed.meta.exportedAt || '-') + '\nOleh: ' + (rawParsed.meta.exportedBy || '-')) : '';
+              var pCnt = Array.isArray(imported.properties) ? imported.properties.length : 0;
+              var bCnt = Array.isArray(imported.buyers) ? imported.buyers.length : 0;
+              var oCnt = Array.isArray(imported.owners) ? imported.owners.length : 0;
+              var dCnt = Array.isArray(imported.deals) ? imported.deals.length : 0;
+              if (!window.confirm('Restore backup JSON ini?' + metaInfo + '\n\nIsi file:\n- Properti: ' + pCnt + '\n- Leads: ' + bCnt + '\n- Pemilik: ' + oCnt + '\n- Transaksi: ' + dCnt + '\n\nData saat ini akan diganti.')) {
+                return;
+              }
               db = Object.assign(JSON.parse(JSON.stringify(initData)), imported);
               if (!db.schemas) db.schemas = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));
+              recordAuditLog('RESTORE_JSON', 'workspace', '', 'Restore JSON (' + pCnt + ' properti, ' + bCnt + ' leads, ' + oCnt + ' pemilik, ' + dCnt + ' transaksi)');
               addActivity('Berhasil restore data dari file Backup JSON.');
               bg.classList.add('hidden');
               saveDb();
@@ -2585,9 +2625,12 @@
           var idxO = db.owners.findIndex(function (o) { return o.id === oid; });
           if (idxO !== -1 && window.confirm('Yakin hapus data Pemilik Property ini?')) {
             var removedO = db.owners.splice(idxO, 1)[0];
+            recordAuditLog('DELETE_OWNER', 'owner', removedO.id, 'Hapus pemilik: ' + (removedO.name || ''));
             saveDb();
             showToast('Pemilik "' + (removedO.name || '') + '" dihapus.', function () {
+              undoLockUntil = Date.now() + 2500;
               db.owners.splice(idxO, 0, removedO);
+              recordAuditLog('UNDO_DELETE_OWNER', 'owner', removedO.id, 'Urungkan hapus pemilik: ' + (removedO.name || ''));
               saveDb();
             });
           }
@@ -2605,9 +2648,12 @@
           var idxB = db.buyers.findIndex(function (b) { return b.id === bid; });
           if (idxB !== -1 && window.confirm('Yakin hapus data Leads ini?')) {
             var removedB = db.buyers.splice(idxB, 1)[0];
+            recordAuditLog('DELETE_BUYER', 'buyer', removedB.id, 'Hapus leads: ' + (removedB.name || ''));
             saveDb();
             showToast('Leads "' + (removedB.name || '') + '" dihapus.', function () {
+              undoLockUntil = Date.now() + 2500;
               db.buyers.splice(idxB, 0, removedB);
+              recordAuditLog('UNDO_DELETE_BUYER', 'buyer', removedB.id, 'Urungkan hapus leads: ' + (removedB.name || ''));
               saveDb();
             });
           }
@@ -2627,9 +2673,12 @@
           var idxP = db.properties.findIndex(function (p) { return p.id === pid; });
           if (idxP !== -1 && window.confirm('Yakin hapus Property ini?')) {
             var removedP = db.properties.splice(idxP, 1)[0];
+            recordAuditLog('DELETE_PROPERTY', 'property', removedP.id, 'Hapus properti: ' + (removedP.title || ''));
             saveDb();
             showToast('Properti "' + (removedP.title || '') + '" dihapus.', function () {
+              undoLockUntil = Date.now() + 2500;
               db.properties.splice(idxP, 0, removedP);
+              recordAuditLog('UNDO_DELETE_PROPERTY', 'property', removedP.id, 'Urungkan hapus properti: ' + (removedP.title || ''));
               saveDb();
             });
           }
@@ -2651,9 +2700,12 @@
           var idxD = db.deals.findIndex(function (d) { return d.id === did; });
           if (idxD !== -1 && window.confirm('Yakin hapus Transaksi ini?')) {
             var removedD = db.deals.splice(idxD, 1)[0];
+            recordAuditLog('DELETE_DEAL', 'deal', removedD.id, 'Hapus transaksi: ' + (removedD.title || ''));
             saveDb();
             showToast('Transaksi "' + (removedD.title || '') + '" dihapus.', function () {
+              undoLockUntil = Date.now() + 2500;
               db.deals.splice(idxD, 0, removedD);
+              recordAuditLog('UNDO_DELETE_DEAL', 'deal', removedD.id, 'Urungkan hapus transaksi: ' + (removedD.title || ''));
               saveDb();
             });
           }
@@ -2678,9 +2730,12 @@
           var idxCa = db.coAgents.findIndex(function (c) { return c.id === caId; });
           if (idxCa !== -1 && window.confirm('Hapus agent rekanan ini?')) {
             var removedCa = db.coAgents.splice(idxCa, 1)[0];
+            recordAuditLog('DELETE_COAGENT', 'coAgent', removedCa.id, 'Hapus agent rekanan: ' + (removedCa.name || ''));
             saveDb();
             showToast('Agent "' + (removedCa.name || '') + '" dihapus.', function () {
+              undoLockUntil = Date.now() + 2500;
               db.coAgents.splice(idxCa, 0, removedCa);
+              recordAuditLog('UNDO_DELETE_COAGENT', 'coAgent', removedCa.id, 'Urungkan hapus agent rekanan: ' + (removedCa.name || ''));
               saveDb();
             });
           }
@@ -2802,10 +2857,26 @@
         }
       });
       document.getElementById('exportBtn').addEventListener('click', function () {
-        var blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        var payload = {
+          meta: {
+            app: 'malangjualrumah-crm',
+            exportedAt: new Date().toISOString(),
+            exportedBy: (typeof cloudUser !== 'undefined' && cloudUser && cloudUser.email) ? cloudUser.email : 'local-only',
+            counts: {
+              owners: (db.owners || []).length,
+              coAgents: (db.coAgents || []).length,
+              buyers: (db.buyers || []).length,
+              properties: (db.properties || []).length,
+              deals: (db.deals || []).length
+            }
+          },
+          data: db
+        };
+        recordAuditLog('EXPORT_JSON', 'workspace', '', 'Export backup JSON (' + payload.meta.counts.properties + ' properti, ' + payload.meta.counts.buyers + ' leads)');
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         var a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'malangjualrumah-backup.json';
+        a.download = 'malangjualrumah-backup-' + getTodayStr() + '.json';
         a.click();
       });
 
@@ -2982,6 +3053,7 @@
 
         cloudUnsub = docRef.onSnapshot(function (snap) {
           if (snap.exists) {
+            if (Date.now() < undoLockUntil) return;
             var remote = snap.data();
             if (remote && remote.data && typeof remote.data === 'object') {
               isApplyingRemote = true;
