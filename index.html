@@ -309,7 +309,6 @@
           <div class='mjr-view-toolbar-left'>
             <button type='button' id='mjrPropViewGridBtn' class='btn-sm'>Mode Kartu</button>
             <button type='button' id='mjrPropViewTableBtn' class='btn-sm' style='background:#059669;color:#fff;border-color:#059669;'>Mode Tabel</button>
-            <button type='button' id='mjrPropCursorSyncBtn' class='btn-sm'>Sync Cursor Firestore</button>
           </div>
           <div class='mjr-view-toolbar-right'>
             <select id='mjrPropPageSize'>
@@ -531,11 +530,7 @@
         propView: 'table', // table | grid
         propPage: 1,
         propPageSize: 20,
-        propCursorStack: [],
-        propCursorIndex: 0,
-        propCursorItems: [],
-        propCursorHasMore: false,
-        propCursorActive: false
+        domCardsCache: []
       };
 
       function getDbState() {
@@ -580,6 +575,34 @@
         }
       }
 
+      function extractPropertiesFromDom() {
+        const gridBox = document.getElementById('propBox');
+        if (!gridBox) return [];
+        const cards = Array.from(gridBox.children);
+        return cards.map((card, idx) => {
+          const img = card.querySelector('img');
+          const imgUrl = img ? img.getAttribute('src') || '' : '';
+          const heading = card.querySelector('h3, h4, strong, .title, .prop-title');
+          const titleText = (heading ? heading.textContent : card.textContent.split('\n')[0] || '').trim() || `Properti #${idx + 1}`;
+          const rawText = (card.textContent || '').replace(/\s+/g, ' ').trim();
+          const priceMatch = rawText.match(/Rp\s*[0-9.,]+(?:\s*(?:jt|juta|m|miliar|rb))?/i);
+          const isBu = /\bBU\b|butuh cepat/i.test(rawText);
+          const areaMatch = rawText.match(/(?:Kota Malang|Kab\.?\s*Malang|Kota Batu|Batu|Klojen|Blimbing|Lowokwaru|Sukun|Kedungkandang|Kepanjen|Singosari|Lawang|Dau|Karangploso)/i);
+
+          return {
+            index: idx,
+            card,
+            title: titleText,
+            area: areaMatch ? areaMatch[0] : '-',
+            price: priceMatch ? priceMatch[0] : '-',
+            isBu,
+            statusLabel: isBu ? 'BU' : 'Aktif',
+            imgUrl,
+            rawHtml: card.innerHTML
+          };
+        });
+      }
+
       window.mjrOpenLeadDrawer = function (id) {
         const st = getDbState();
         const buyers = (st && Array.isArray(st.buyers)) ? st.buyers : [];
@@ -602,25 +625,18 @@
         );
       };
 
-      window.mjrOpenPropDrawer = function (id) {
-        const st = getDbState();
-        const propsList = mjrState.propCursorActive
-          ? mjrState.propCursorItems
-          : ((st && Array.isArray(st.properties)) ? st.properties : []);
-        const p = propsList.find(x => String(x.id) === String(id));
-        if (!p) return;
-        const imgUrl = p.foto || p.photo || p.image || (Array.isArray(p.photos) ? p.photos[0] : '');
-        const isBu = String(p.urgensi || p.urgency || '').toLowerCase().includes('bu') || Boolean(p.isBU);
+      window.mjrOpenPropDrawerByIndex = function (idx) {
+        const item = mjrState.domCardsCache[idx];
+        if (!item) return;
         openDrawer(
-          p.judul || p.title || p.nama || 'Detail Properti',
+          item.title,
           `
-          ${imgUrl ? `<img src='${escapeHtml(imgUrl)}' alt='' style='width:100%;height:190px;object-fit:cover;border-radius:10px;margin-bottom:12px;' />` : ''}
-          <p class='mjr-drawer-row'><strong>Area:</strong> ${escapeHtml(p.kecamatan || p.area || p.kota || '-')}</p>
-          <p class='mjr-drawer-row'><strong>Harga:</strong> ${escapeHtml(p.hargaText || p.harga || '-')}</p>
-          <p class='mjr-drawer-row'><strong>Status:</strong> ${isBu ? 'Butuh Cepat (BU)' : escapeHtml(p.ketersediaan || p.status || 'Tersedia')}</p>
-          <p class='mjr-drawer-row'><strong>Pemilik:</strong> ${escapeHtml(p.pemilik || p.ownerName || '-')}</p>
-          <div style='display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;'>
-            <button type='button' class='btn' onclick='window.mjrEditRecord("property","${escapeHtml(p.id)}")'>Edit di Form</button>
+          ${item.imgUrl ? `<img src='${escapeHtml(item.imgUrl)}' alt='' style='width:100%;height:190px;object-fit:cover;border-radius:10px;margin-bottom:12px;' />` : ''}
+          <p class='mjr-drawer-row'><strong>Area:</strong> ${escapeHtml(item.area)}</p>
+          <p class='mjr-drawer-row'><strong>Harga:</strong> ${escapeHtml(item.price)}</p>
+          <p class='mjr-drawer-row'><strong>Status:</strong> ${item.isBu ? 'Butuh Cepat (BU)' : 'Aktif'}</p>
+          <div style='margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#334155;'>
+            ${item.rawHtml}
           </div>
           `
         );
@@ -723,74 +739,32 @@
         tableWrap.classList.toggle('hidden', !isTable);
         gridBox.classList.toggle('hidden', isTable);
 
-        const st = getDbState();
-        const allProps = mjrState.propCursorActive
-          ? mjrState.propCursorItems
-          : ((st && Array.isArray(st.properties)) ? st.properties : []);
+        const extracted = extractPropertiesFromDom();
+        mjrState.domCardsCache = extracted;
 
-        if (mjrState.propCursorActive) {
-          tbody.innerHTML = allProps.map(p => {
-            const isBu = String(p.urgensi || p.urgency || '').toLowerCase().includes('bu') || Boolean(p.isBU);
-            const imgUrl = p.foto || p.photo || (Array.isArray(p.photos) ? p.photos[0] : '');
-            return `
-              <tr>
-                <td style='display:flex;align-items:center;gap:8px;'>
-                  ${imgUrl ? `<img class='mjr-thumb' src='${escapeHtml(imgUrl)}' alt='' />` : ''}
-                  <strong>${escapeHtml(p.judul || p.title || p.nama || '-')}</strong>
-                </td>
-                <td>${escapeHtml(p.kecamatan || p.area || p.kota || '-')}</td>
-                <td>${escapeHtml(p.hargaText || p.harga || '-')}</td>
-                <td><span class='mjr-badge ${isBu ? 'mjr-badge-bu' : 'mjr-badge-ok'}'>${isBu ? 'BU' : 'Aktif'}</span></td>
-                <td><button type='button' class='btn-sm' onclick='window.mjrOpenPropDrawer("${escapeHtml(p.id)}")'>Detail</button></td>
-              </tr>
-            `;
-          }).join('') || `<tr><td colspan='5'>Tidak ada data pada halaman ini.</td></tr>`;
-
-          pagEl.innerHTML = `
-            <span>Firestore Cursor &bull; Halaman ${mjrState.propCursorIndex + 1}</span>
-            <div class='mjr-pagination-btns'>
-              <button type='button' class='btn-sm' ${mjrState.propCursorIndex === 0 ? 'disabled' : ''} id='mjrPropCurPrev'>Prev</button>
-              <button type='button' class='btn-sm' ${!mjrState.propCursorHasMore ? 'disabled' : ''} id='mjrPropCurNext'>Next</button>
-              <button type='button' class='btn-sm' id='mjrPropExitCursor'>Kembali ke Cache Lokal</button>
-            </div>
-          `;
-          const pBtn = document.getElementById('mjrPropCurPrev');
-          const nBtn = document.getElementById('mjrPropCurNext');
-          const eBtn = document.getElementById('mjrPropExitCursor');
-          if (pBtn) pBtn.onclick = () => runFirestoreCursorPage('prev');
-          if (nBtn) nBtn.onclick = () => runFirestoreCursorPage('next');
-          if (eBtn) eBtn.onclick = () => { mjrState.propCursorActive = false; mjrState.propPage = 1; renderPropertyTableAndPagination(); };
-          return;
-        }
-
-        const cards = Array.from(gridBox.children);
-        const total = cards.length;
+        const total = extracted.length;
         const totalPages = Math.max(1, Math.ceil(total / mjrState.propPageSize));
         if (mjrState.propPage > totalPages) mjrState.propPage = totalPages;
         const start = (mjrState.propPage - 1) * mjrState.propPageSize;
         const end = start + mjrState.propPageSize;
 
-        cards.forEach((c, idx) => {
-          c.style.display = (!isTable && idx >= start && idx < end) ? '' : 'none';
+        extracted.forEach((item, idx) => {
+          item.card.style.display = (!isTable && idx >= start && idx < end) ? '' : 'none';
         });
 
-        const pageItems = allProps.slice(start, end);
-        tbody.innerHTML = pageItems.map(p => {
-          const isBu = String(p.urgensi || p.urgency || '').toLowerCase().includes('bu') || Boolean(p.isBU);
-          const imgUrl = p.foto || p.photo || (Array.isArray(p.photos) ? p.photos[0] : '');
-          return `
-            <tr>
-              <td style='display:flex;align-items:center;gap:8px;'>
-                ${imgUrl ? `<img class='mjr-thumb' src='${escapeHtml(imgUrl)}' alt='' />` : ''}
-                <strong>${escapeHtml(p.judul || p.title || p.nama || '-')}</strong>
-              </td>
-              <td>${escapeHtml(p.kecamatan || p.area || p.kota || '-')}</td>
-              <td>${escapeHtml(p.hargaText || p.harga || '-')}</td>
-              <td><span class='mjr-badge ${isBu ? 'mjr-badge-bu' : 'mjr-badge-ok'}'>${isBu ? 'BU' : 'Aktif'}</span></td>
-              <td><button type='button' class='btn-sm' onclick='window.mjrOpenPropDrawer("${escapeHtml(p.id)}")'>Detail</button></td>
-            </tr>
-          `;
-        }).join('') || `<tr><td colspan='5'>Belum ada properti yang cocok.</td></tr>`;
+        const pageItems = extracted.slice(start, end);
+        tbody.innerHTML = pageItems.map(p => `
+          <tr>
+            <td style='display:flex;align-items:center;gap:8px;'>
+              ${p.imgUrl ? `<img class='mjr-thumb' src='${escapeHtml(p.imgUrl)}' alt='' />` : ''}
+              <strong>${escapeHtml(p.title)}</strong>
+            </td>
+            <td>${escapeHtml(p.area)}</td>
+            <td>${escapeHtml(p.price)}</td>
+            <td><span class='mjr-badge ${p.isBu ? 'mjr-badge-bu' : 'mjr-badge-ok'}'>${escapeHtml(p.statusLabel)}</span></td>
+            <td><button type='button' class='btn-sm' onclick='window.mjrOpenPropDrawerByIndex(${p.index})'>Detail</button></td>
+          </tr>
+        `).join('') || `<tr><td colspan='5'>Belum ada properti yang cocok.</td></tr>`;
 
         pagEl.innerHTML = `
           <span>Menampilkan ${total ? start + 1 : 0}&ndash;${Math.min(end, total)} dari ${total} properti</span>
@@ -806,47 +780,9 @@
         if (nextBtn) nextBtn.onclick = () => { mjrState.propPage++; renderPropertyTableAndPagination(); };
       }
 
-      async function runFirestoreCursorPage(direction) {
-        const db = window.db || (window.firebase && firebase.apps && firebase.apps.length ? firebase.firestore() : null);
-        if (!db || typeof db.collection !== 'function') {
-          alert('Firestore compat belum siap atau masih Mode Lokal.');
-          return;
-        }
-        try {
-          let q = db.collection('properties').orderBy('updatedAt', 'desc').limit(mjrState.propPageSize);
-          if (direction === 'next' && mjrState.propCursorStack[mjrState.propCursorIndex]) {
-            q = q.startAfter(mjrState.propCursorStack[mjrState.propCursorIndex]);
-          } else if (direction === 'prev') {
-            mjrState.propCursorIndex = Math.max(0, mjrState.propCursorIndex - 1);
-            if (mjrState.propCursorIndex > 0) {
-              q = q.startAfter(mjrState.propCursorStack[mjrState.propCursorIndex - 1]);
-            }
-          } else {
-            mjrState.propCursorStack = [];
-            mjrState.propCursorIndex = 0;
-          }
-
-          const snap = await q.get();
-          const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          mjrState.propCursorItems = items;
-          mjrState.propCursorHasMore = snap.docs.length === mjrState.propPageSize;
-          mjrState.propCursorActive = true;
-
-          if (snap.docs.length > 0 && direction !== 'prev') {
-            mjrState.propCursorStack[mjrState.propCursorIndex] = snap.docs[snap.docs.length - 1];
-            if (direction === 'next') mjrState.propCursorIndex++;
-          }
-          renderPropertyTableAndPagination();
-        } catch (err) {
-          console.warn('Cursor query fallback:', err);
-          alert('Query cursor Firestore butuh field updatedAt atau composite index. Lihat Console untuk detail.');
-        }
-      }
-
       document.addEventListener('DOMContentLoaded', () => {
         const gridBtn = document.getElementById('mjrPropViewGridBtn');
         const tblBtn = document.getElementById('mjrPropViewTableBtn');
-        const curBtn = document.getElementById('mjrPropCursorSyncBtn');
         const propSize = document.getElementById('mjrPropPageSize');
         const leadSize = document.getElementById('mjrLeadsPageSize');
         const bgEl = document.getElementById('mjrDrawerBackdrop');
@@ -864,7 +800,6 @@
           if (gridBtn) { gridBtn.style.background = ''; gridBtn.style.color = ''; gridBtn.style.borderColor = ''; }
           renderPropertyTableAndPagination();
         };
-        if (curBtn) curBtn.onclick = () => runFirestoreCursorPage('init');
         if (propSize) propSize.onchange = e => {
           mjrState.propPageSize = Number(e.target.value) || 20;
           mjrState.propPage = 1;
@@ -886,7 +821,7 @@
         setTimeout(() => {
           enhanceLeadsPagination();
           renderPropertyTableAndPagination();
-        }, 400);
+        }, 500);
       });
     })();
   </script>
