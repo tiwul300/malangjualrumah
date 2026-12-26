@@ -911,7 +911,7 @@
                 "<button type='button' class='btn-sm btn-edit' data-quick-deal-buyer='" + b.id + "' data-quick-deal-prop='" + p.id + "'>+ Buat Transaksi</button>" +
               '</div>' +
             '</div>';
-          }).join('') : "<div class='card' style='color:#64748b;
+          }).join('') : "<div class='card' style='color:#64748b;font-size:13px;'>Belum ada unit yang memenuhi filter kecocokan saat ini. Coba turunkan Skor Min atau matikan 100% Tanpa Selisih.</div>";
           var copyShortBtn = document.getElementById('copyShortlistWaBtn');
           if (copyShortBtn) {
             copyShortBtn.onclick = function () {
@@ -938,7 +938,8 @@
                 lines.push('   Harga: ' + formatPropPriceSummary(pr) + (specTxt ? ' | ' + specTxt : '') + ' | Cocok ' + it.score + '%');
               });
               lines.push('', 'Boleh info unit nomor berapa yang paling menarik untuk dikirim detail & jadwal survei?');
-              var finalText = lines.join('\n');
+              var finalText = lines.join('
+');
               if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(finalText).then(function () {
                   showToast('Shortlist ' + top5.length + ' unit disalin ke clipboard.');
@@ -949,7 +950,7 @@
                 window.prompt('Salin teks shortlist WA:', finalText);
               }
             };
-          }font-size:13px;'>Belum ada unit yang memenuhi filter kecocokan saat ini. Coba turunkan Skor Min atau matikan 100% Tanpa Selisih.</div>";
+          }
         } else {
           var p = db.properties.find(function (x) { return x.id === targetSel.value; }) || db.properties[0];
           if (!p) {
