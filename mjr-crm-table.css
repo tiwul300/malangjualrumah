@@ -1,0 +1,136 @@
+/* mjr-crm-table.css — MalangJualRumah CRM
+ * Sticky toolbar, KPI strip, responsive table, pagination, and slide-over drawer
+ */
+
+.mjr-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  padding: 12px 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.mjr-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.mjr-kpi-card {
+  background: #f8fafc;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.mjr-kpi-card.active {
+  border-color: #10b981;
+  background: #ecfdf5;
+}
+.mjr-kpi-card .label {
+  font-size: 12px;
+  color: #64748b;
+}
+.mjr-kpi-card .value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.mjr-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.mjr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.mjr-table th {
+  text-align: left;
+  padding: 10px 12px;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 600;
+  border-bottom: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+.mjr-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+.mjr-table tr:hover td {
+  background: #f8fafc;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-stale {
+  background: #fef3c7;
+  color: #92400e;
+}
+.badge-bu {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.badge-ok {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.mjr-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 0;
+  font-size: 13px;
+  color: #475569;
+}
+
+/* Slide-over Drawer */
+.mjr-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.35);
+  z-index: 40;
+  display: none;
+}
+.mjr-drawer-backdrop.open {
+  display: block;
+}
+.mjr-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: min(420px, 100vw);
+  height: 100vh;
+  background: #fff;
+  box-shadow: -8px 0 24px rgba(15, 23, 42, 0.12);
+  z-index: 41;
+  padding: 20px;
+  overflow-y: auto;
+  transform: translateX(100%);
+  transition: transform 0.2s ease;
+}
+.mjr-drawer.open {
+  transform: translateX(0);
+}

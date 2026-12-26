@@ -1,0 +1,84 @@
+<!-- mjr-views.html — MalangJualRumah CRM
+     Struktur HTML untuk halaman Leads, Inventaris Property, dan Drawer Detail -->
+
+<!-- A. Halaman Leads -->
+<section id="view-leads">
+  <div class="mjr-kpi-strip" id="leads-kpi"></div>
+
+  <div class="mjr-toolbar">
+    <input id="leads-search" type="search" placeholder="Cari nama, WA, area, budget..." />
+    <div>
+      <select id="leads-filter">
+        <option value="all">Semua Status</option>
+        <option value="stale">Stale (&gt;7 hari)</option>
+        <option value="hot">Hot / Siap Survey</option>
+      </select>
+      <select id="leads-pagesize">
+        <option value="20">20 / halaman</option>
+        <option value="25" selected>25 / halaman</option>
+        <option value="50">50 / halaman</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="mjr-table-wrap">
+    <table class="mjr-table">
+      <thead>
+        <tr>
+          <th>Nama &amp; Kontak</th>
+          <th>Minat (Tipe / Area)</th>
+          <th>Stage</th>
+          <th>Last FU</th>
+          <th>Aksi Cepat</th>
+        </tr>
+      </thead>
+      <tbody id="leads-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="mjr-pagination" id="leads-pagination"></div>
+</section>
+
+<!-- B. Halaman Inventaris Property -->
+<section id="view-properties">
+  <div class="mjr-toolbar">
+    <input id="prop-search" type="search" placeholder="Cari judul, area, pemilik..." />
+    <div>
+      <select id="prop-filter">
+        <option value="all">Semua Listing</option>
+        <option value="bu">Butuh Cepat (BU)</option>
+        <option value="jual">Dijual</option>
+        <option value="sewa">Disewa</option>
+      </select>
+      <select id="prop-pagesize">
+        <option value="20">20 / halaman</option>
+        <option value="25" selected>25 / halaman</option>
+        <option value="50">50 / halaman</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="mjr-table-wrap">
+    <table class="mjr-table">
+      <thead>
+        <tr>
+          <th>Properti</th>
+          <th>Area</th>
+          <th>Harga</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="prop-tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="mjr-pagination" id="prop-pagination"></div>
+</section>
+
+<!-- C. Drawer Detail (Dipakai Bersama) -->
+<div id="mjr-drawer-backdrop" class="mjr-drawer-backdrop" onclick="closeDrawer()"></div>
+<aside id="mjr-drawer" class="mjr-drawer">
+  <button type="button" onclick="closeDrawer()">Tutup</button>
+  <div id="mjr-drawer-content"></div>
+</aside>
