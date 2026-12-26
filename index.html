@@ -76,6 +76,7 @@
     .mjr-badge-warn { background: #fef3c7; color: #92400e; }
     .mjr-badge-bu { background: #fee2e2; color: #991b1b; }
     .mjr-badge-ok { background: #dcfce7; color: #166534; }
+    .mjr-badge-sold { background: #e2e8f0; color: #475569; }
     .mjr-pagination-bar {
       display: flex;
       flex-wrap: wrap;
@@ -102,6 +103,24 @@
       border-radius: 6px;
       background: #e2e8f0;
       flex-shrink: 0;
+    }
+    .mjr-prop-cell {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      max-width: 460px;
+    }
+    .mjr-prop-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: #0f172a;
+      line-height: 1.35;
+      margin-bottom: 2px;
+    }
+    .mjr-prop-meta {
+      font-size: 11px;
+      color: #64748b;
+      line-height: 1.35;
     }
     .mjr-drawer-backdrop {
       position: fixed;
@@ -428,7 +447,14 @@
       <section id='tab-owners' class='tab-panel hidden'>
         <div class='head'>
           <div><h2 style='margin:0;'>Pemilik Property</h2></div>
-          <button type='button' data-modal='owner' class='btn-primary'>+ Tambah Pemilik Property</button>
+          <div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap;'>
+            <select id='mjrOwnersPageSize'>
+              <option value='15'>15 / hal</option>
+              <option value='25' selected>25 / hal</option>
+              <option value='50'>50 / hal</option>
+            </select>
+            <button type='button' data-modal='owner' class='btn-primary'>+ Tambah Pemilik Property</button>
+          </div>
         </div>
         <div class='table-wrap'>
           <table>
@@ -436,6 +462,7 @@
             <tbody id='ownerBody'></tbody>
           </table>
         </div>
+        <div id='mjrOwnersPagination' class='mjr-pagination-bar'></div>
       </section>
 
       <!-- SETTING FIELD -->
@@ -527,6 +554,8 @@
         leadsPage: 1,
         leadsPageSize: 25,
         leadsQuickFilter: 'all', // all | stale | hot
+        ownersPage: 1,
+        ownersPageSize: 25,
         propView: 'table', // table | grid
         propPage: 1,
         propPageSize: 20,
@@ -575,6 +604,12 @@
         }
       }
 
+      function getCleanCardText(card) {
+        const clone = card.cloneNode(true);
+        clone.querySelectorAll('button, a.btn, a.btn-sm, .actions, .card-actions').forEach(el => el.remove());
+        return (clone.textContent || '').replace(/Cari Leads|Edit|Hapus/gi, '').replace(/\s+/g, ' ').trim();
+      }
+
       function extractPropertiesFromDom() {
         const gridBox = document.getElementById('propBox');
         if (!gridBox) return [];
@@ -582,21 +617,74 @@
         return cards.map((card, idx) => {
           const img = card.querySelector('img');
           const imgUrl = img ? img.getAttribute('src') || '' : '';
-          const heading = card.querySelector('h3, h4, strong, .title, .prop-title');
-          const titleText = (heading ? heading.textContent : card.textContent.split('\n')[0] || '').trim() || `Properti #${idx + 1}`;
-          const rawText = (card.textContent || '').replace(/\s+/g, ' ').trim();
-          const priceMatch = rawText.match(/Rp\s*[0-9.,]+(?:\s*(?:jt|juta|m|miliar|rb))?/i);
-          const isBu = /\bBU\b|butuh cepat/i.test(rawText);
-          const areaMatch = rawText.match(/(?:Kota Malang|Kab\.?\s*Malang|Kota Batu|Batu|Klojen|Blimbing|Lowokwaru|Sukun|Kedungkandang|Kepanjen|Singosari|Lawang|Dau|Karangploso)/i);
+
+          // Ambil judul bersih (tanpa teks badge atau tombol)
+          const headingEl = card.querySelector('h3, h4, .title, .prop-title');
+          let titleText = headingEl ? (headingEl.textContent || '').trim() : '';
+          const cleanText = getCleanCardText(card);
+
+          if (!titleText) {
+            const strongEls = Array.from(card.querySelectorAll('strong, b'));
+            const candidate = strongEls
+              .map(el => (el.textContent || '').trim())
+              .find(t => t.length > 8 && !/^Rp/i.test(t) && !/On Hand|SHM|SHGB/i.test(t));
+            titleText = candidate || cleanText.slice(0, 68);
+          }
+
+          // Tipe (Rumah / Ruko / Tanah / Apartemen / Gudang / Hotel)
+          const typeMatch = cleanText.match(/(Rumah|Ruko|Tanah|Apartemen|Gudang|Hotel)/i);
+          const propType = typeMatch ? typeMatch[1] : '';
+
+          // Harga
+          const priceMatches = cleanText.match(/Rp\s*[0-9.,]+(?:\s*(?:\/thn|\/tahun|jt|juta|m|miliar|rb))?/gi);
+          const priceText = priceMatches ? priceMatches.slice(0, 2).join(' • ') : '-';
+
+          // Spesifikasi ringkas (LT / LB)
+          const ltMatch = cleanText.match(/LT\s*[0-9.,]+\s*m[²2]?/i);
+          const lbMatch = cleanText.match(/LB\s*[0-9.,]+\s*m[²2]?/i);
+          const specParts = [propType, ltMatch ? ltMatch[0] : '', lbMatch ? lbMatch[0] : ''].filter(Boolean);
+
+          // Sumber Co-Broke / Listing Sendiri
+          let sourceLabel = '';
+          if (/Co-?Broke/i.test(cleanText)) sourceLabel = 'Co-Broke';
+          else if (/Listing Sendiri/i.test(cleanText)) sourceLabel = 'Listing Sendiri';
+          if (sourceLabel) specParts.push(sourceLabel);
+
+          // Area: ambil Kecamatan dari pola "...<Kecamatan>, <Kota/Kab>"
+          let areaText = '-';
+          const areaFullMatch = cleanText.match(/([A-Za-z\s]{3,22}),\s*(Kota Malang|Kabupaten Malang|Kab\.?\s*Malang|Kota Batu)/i);
+          if (areaFullMatch) {
+            const kec = areaFullMatch[1].replace(/^(Di|Jawa Timur|Timur|Batu|Malang)\s+/i, '').trim().split(/\s+/).slice(-2).join(' ');
+            const kotaShort = areaFullMatch[2].replace('Kabupaten ', 'Kab. ');
+            areaText = `${kec}, ${kotaShort}`;
+          } else {
+            const fallbackArea = cleanText.match(/(Klojen|Blimbing|Lowokwaru|Sukun|Kedungkandang|Kepanjen|Singosari|Lawang|Dau|Karangploso|Pakis|Wagir|Tumpang|Kota Batu|Kota Malang|Kab\.?\s*Malang)/i);
+            if (fallbackArea) areaText = fallbackArea[1];
+          }
+
+          // Status badge
+          const isSold = /Terjual\s*\/\s*Tersewa|Terjual|Tersewa/i.test(cleanText);
+          const isBu = /BU|Butuh Cepat/i.test(cleanText);
+          let statusLabel = 'Aktif';
+          let statusClass = 'mjr-badge-ok';
+          if (isSold) {
+            statusLabel = 'Terjual/Tersewa';
+            statusClass = 'mjr-badge-sold';
+          } else if (isBu) {
+            statusLabel = 'BU';
+            statusClass = 'mjr-badge-bu';
+          }
 
           return {
             index: idx,
             card,
             title: titleText,
-            area: areaMatch ? areaMatch[0] : '-',
-            price: priceMatch ? priceMatch[0] : '-',
+            meta: specParts.join(' • ') || '-',
+            area: areaText,
+            price: priceText,
             isBu,
-            statusLabel: isBu ? 'BU' : 'Aktif',
+            statusLabel,
+            statusClass,
             imgUrl,
             rawHtml: card.innerHTML
           };
@@ -634,7 +722,7 @@
           ${item.imgUrl ? `<img src='${escapeHtml(item.imgUrl)}' alt='' style='width:100%;height:190px;object-fit:cover;border-radius:10px;margin-bottom:12px;' />` : ''}
           <p class='mjr-drawer-row'><strong>Area:</strong> ${escapeHtml(item.area)}</p>
           <p class='mjr-drawer-row'><strong>Harga:</strong> ${escapeHtml(item.price)}</p>
-          <p class='mjr-drawer-row'><strong>Status:</strong> ${item.isBu ? 'Butuh Cepat (BU)' : 'Aktif'}</p>
+          <p class='mjr-drawer-row'><strong>Status:</strong> ${escapeHtml(item.statusLabel)}</p>
           <div style='margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;font-size:12px;color:#334155;'>
             ${item.rawHtml}
           </div>
@@ -728,6 +816,36 @@
         if (nextBtn) nextBtn.onclick = () => { mjrState.leadsPage++; enhanceLeadsPagination(); };
       }
 
+      function enhanceOwnersPagination() {
+        const tbody = document.getElementById('ownerBody');
+        const pagEl = document.getElementById('mjrOwnersPagination');
+        if (!tbody || !pagEl) return;
+
+        const allRows = Array.from(tbody.querySelectorAll('tr'));
+        const total = allRows.length;
+        const totalPages = Math.max(1, Math.ceil(total / mjrState.ownersPageSize));
+        if (mjrState.ownersPage > totalPages) mjrState.ownersPage = totalPages;
+        const start = (mjrState.ownersPage - 1) * mjrState.ownersPageSize;
+        const end = start + mjrState.ownersPageSize;
+
+        allRows.forEach((tr, idx) => {
+          tr.style.display = (idx >= start && idx < end) ? '' : 'none';
+        });
+
+        pagEl.innerHTML = `
+          <span>Menampilkan ${total ? start + 1 : 0}&ndash;${Math.min(end, total)} dari ${total} pemilik property</span>
+          <div class='mjr-pagination-btns'>
+            <button type='button' class='btn-sm' ${mjrState.ownersPage <= 1 ? 'disabled' : ''} id='mjrOwnersPrev'>Prev</button>
+            <span>Hal ${mjrState.ownersPage} / ${totalPages}</span>
+            <button type='button' class='btn-sm' ${mjrState.ownersPage >= totalPages ? 'disabled' : ''} id='mjrOwnersNext'>Next</button>
+          </div>
+        `;
+        const prevBtn = document.getElementById('mjrOwnersPrev');
+        const nextBtn = document.getElementById('mjrOwnersNext');
+        if (prevBtn) prevBtn.onclick = () => { mjrState.ownersPage--; enhanceOwnersPagination(); };
+        if (nextBtn) nextBtn.onclick = () => { mjrState.ownersPage++; enhanceOwnersPagination(); };
+      }
+
       function renderPropertyTableAndPagination() {
         const gridBox = document.getElementById('propBox');
         const tableWrap = document.getElementById('mjrPropTableWrap');
@@ -755,13 +873,18 @@
         const pageItems = extracted.slice(start, end);
         tbody.innerHTML = pageItems.map(p => `
           <tr>
-            <td style='display:flex;align-items:center;gap:8px;'>
-              ${p.imgUrl ? `<img class='mjr-thumb' src='${escapeHtml(p.imgUrl)}' alt='' />` : ''}
-              <strong>${escapeHtml(p.title)}</strong>
+            <td>
+              <div class='mjr-prop-cell'>
+                ${p.imgUrl ? `<img class='mjr-thumb' src='${escapeHtml(p.imgUrl)}' alt='' />` : ''}
+                <div>
+                  <div class='mjr-prop-title'>${escapeHtml(p.title)}</div>
+                  <div class='mjr-prop-meta'>${escapeHtml(p.meta)}</div>
+                </div>
+              </div>
             </td>
-            <td>${escapeHtml(p.area)}</td>
-            <td>${escapeHtml(p.price)}</td>
-            <td><span class='mjr-badge ${p.isBu ? 'mjr-badge-bu' : 'mjr-badge-ok'}'>${escapeHtml(p.statusLabel)}</span></td>
+            <td style='white-space:nowrap;'>${escapeHtml(p.area)}</td>
+            <td style='white-space:nowrap;font-weight:600;'>${escapeHtml(p.price)}</td>
+            <td><span class='mjr-badge ${p.statusClass}'>${escapeHtml(p.statusLabel)}</span></td>
             <td><button type='button' class='btn-sm' onclick='window.mjrOpenPropDrawerByIndex(${p.index})'>Detail</button></td>
           </tr>
         `).join('') || `<tr><td colspan='5'>Belum ada properti yang cocok.</td></tr>`;
@@ -785,6 +908,7 @@
         const tblBtn = document.getElementById('mjrPropViewTableBtn');
         const propSize = document.getElementById('mjrPropPageSize');
         const leadSize = document.getElementById('mjrLeadsPageSize');
+        const ownerSize = document.getElementById('mjrOwnersPageSize');
         const bgEl = document.getElementById('mjrDrawerBackdrop');
         const closeBtn = document.getElementById('mjrDrawerCloseBtn');
 
@@ -810,16 +934,24 @@
           mjrState.leadsPage = 1;
           enhanceLeadsPagination();
         };
+        if (ownerSize) ownerSize.onchange = e => {
+          mjrState.ownersPageSize = Number(e.target.value) || 25;
+          mjrState.ownersPage = 1;
+          enhanceOwnersPagination();
+        };
         if (bgEl) bgEl.onclick = closeDrawer;
         if (closeBtn) closeBtn.onclick = closeDrawer;
 
         const buyerBody = document.getElementById('buyerBody');
+        const ownerBody = document.getElementById('ownerBody');
         const propBox = document.getElementById('propBox');
         if (buyerBody) new MutationObserver(() => enhanceLeadsPagination()).observe(buyerBody, { childList: true });
+        if (ownerBody) new MutationObserver(() => enhanceOwnersPagination()).observe(ownerBody, { childList: true });
         if (propBox) new MutationObserver(() => renderPropertyTableAndPagination()).observe(propBox, { childList: true });
 
         setTimeout(() => {
           enhanceLeadsPagination();
+          enhanceOwnersPagination();
           renderPropertyTableAndPagination();
         }, 500);
       });
