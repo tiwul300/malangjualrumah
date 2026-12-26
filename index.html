@@ -161,6 +161,53 @@
       color: #1e293b;
     }
     @media (max-width: 768px) {
+      /* Inventaris Property (Mode Tabel) jadi kartu vertikal di HP */
+  #tab-properties .table-wrap,
+  #mjrPropTableWrap {
+    overflow-x: visible;
+    border: none;
+    background: transparent;
+  }
+  #tab-properties table,
+  #tab-properties thead,
+  #tab-properties tbody,
+  #tab-properties tr,
+  #tab-properties td {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+  #tab-properties thead {
+    display: none;
+  }
+  #tab-properties tr {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  }
+  #tab-properties td {
+    padding: 4px 0;
+    border: none;
+    white-space: normal !important;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  #tab-properties .mjr-prop-cell {
+    max-width: none;
+    align-items: center;
+  }
+  #tab-properties td:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #f1f5f9;
+  }
   html, body, .layout, .content {
     overflow-x: hidden;
     max-width: 100vw;
