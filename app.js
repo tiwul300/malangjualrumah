@@ -81,7 +81,7 @@
           { key: 'name', label: 'Nama Leads', type: 'text', required: true, system: true },
           { key: 'phone', label: 'No. WA', type: 'text', required: true, system: true },
           { key: 'leadSource', label: 'Asal Lead', type: 'select', options: ['Instagram', 'Facebook', 'Rumah123', 'Pin Home', 'TikTok', 'Threads', 'FSBO'], required: true, system: true },
-          { key: 'propertyType', label: 'Cari Property', type: 'select', options: ['Rumah', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'], required: true, system: true },
+          { key: 'propertyType', label: 'Cari Property', type: 'select', options: ['Rumah', 'Rumah Kost', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'], required: true, system: true },
           { key: 'seekMode', label: 'Cari', type: 'select', options: ['Beli', 'Sewa'], required: true, system: true },
           { key: 'preferredCity', label: 'Area / Kota Incaran', type: 'text', required: false, system: true },
           { key: 'entryDate', label: 'Tanggal Masuk', type: 'date', required: false, system: true },
@@ -99,7 +99,7 @@
         ],
         property: [
           { key: 'title', label: 'Judul Properti', type: 'text', required: true, system: true },
-          { key: 'type', label: 'Tipe Properti', type: 'select', options: ['Rumah', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'], required: true, system: true },
+          { key: 'type', label: 'Tipe Properti', type: 'select', options: ['Rumah', 'Rumah Kost', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'], required: true, system: true },
           { key: 'propertyStatus', label: 'Status Property', type: 'select', options: ['Jual', 'Sewa', 'Jual & Sewa'], required: true, system: true },
           { key: 'urgency', label: 'Urgensi', type: 'select', options: ['Butuh Cepat (BU)', 'Harga Pasar', 'Overprice'], required: true, system: true },
           { key: 'marketType', label: 'Jenis Pasar (Primary / Secondary)', type: 'select', options: ['Secondary', 'Primary (Developer)'], required: true, system: true },
@@ -500,10 +500,29 @@
         }
       }
 
+      function isKostText(txt) {
+        return /\b(kost|kos|pondokan|indekos|rumah\s*kost|rumah\s*kos)\b/i.test(String(txt || ''));
+      }
+
+      function getLeadTypeBlob(b) {
+        if (!b) return '';
+        return [b.propertyType, b.need, b.nextTask].filter(Boolean).join(' ');
+      }
+
+      function getLeadTypeLabel(b) {
+        if (!b) return 'Rumah';
+        var blob = getLeadTypeBlob(b);
+        if (b.propertyType === 'Rumah Kost' || isKostText(blob)) return 'Rumah Kost';
+        return normalizeTypeLabel(b.propertyType, [b.need, b.nextTask].filter(Boolean).join(' ')) || b.propertyType || 'Rumah';
+      }
+
       function normalizeTypeLabel(rawType, fallbackText) {
         var t = String(rawType || '').trim();
         var tl = t.toLowerCase();
         var fb = String(fallbackText || '').toLowerCase();
+        var combined = tl + ' ' + fb;
+
+        if (isKostText(tl) || (tl === 'rumah' && isKostText(fb))) return 'Rumah Kost';
 
         if (tl) {
           if (tl === 'tanah' || tl === 'kavling' || tl === 'lahan' || tl.indexOf('tanah') !== -1 || tl.indexOf('kavling') !== -1) return 'Tanah';
@@ -515,6 +534,7 @@
           return t;
         }
 
+        if (isKostText(combined)) return 'Rumah Kost';
         if (/(cari|butuh|beli|invest)\s*(tanah|kavling|lahan)|\b(tanah|kavling)\b/.test(fb)) return 'Tanah';
         if (/(cari|butuh|beli)\s*ruko|\bruko\b/.test(fb)) return 'Ruko';
         if (/(cari|butuh|beli)\s*rumah|\brumah\b/.test(fb)) return 'Rumah';
@@ -653,8 +673,9 @@
         var crit = getNormalizedBuyerCriteria(b);
         var pSpec = getNormalizedPropSpecs(p);
 
-        var targetType = normalizeTypeLabel(b.propertyType, b.need);
-        var propType = normalizeTypeLabel(p.type, p.title + ' ' + p.specs);
+        var targetType = getLeadTypeLabel(b);
+        var propBlob = [p.type, p.title, p.specs, p.address].filter(Boolean).join(' ');
+        var propType = normalizeTypeLabel(p.type, propBlob);
         var typeMatch = !targetType || propType === targetType;
         var isLandOnly = targetType === 'Tanah';
 
@@ -666,6 +687,12 @@
           if (propType === targetType) {
             score += 25;
             reasons.push('Tipe ' + propType);
+          } else if (
+            (targetType === 'Rumah Kost' && propType === 'Rumah') ||
+            (targetType === 'Rumah' && propType === 'Rumah Kost')
+          ) {
+            score += 8;
+            warnings.push('Tipe ' + propType + ' (bukan ' + targetType + ')');
           } else {
             warnings.push('Beda tipe: ' + propType + ' (cari ' + targetType + ')');
           }
@@ -820,7 +847,7 @@
         if (rebuildOptions || targetSel.options.length === 0) {
           if (mode === 'buyer_to_prop') {
             targetSel.innerHTML = db.buyers.map(function (b) {
-              var tLbl = normalizeTypeLabel(b.propertyType, b.need) || b.propertyType || 'Properti';
+              var tLbl = getLeadTypeLabel(b) || b.propertyType || 'Properti';
               return "<option value='" + esc(b.id) + "'>" + esc(b.name) + ' — ' + esc((b.seekMode || 'Beli') + ' ' + tLbl) + (Number(b.budget) > 0 ? ' (' + rp(b.budget) + ')' : '') + '</option>';
             }).join('');
           } else {
@@ -845,7 +872,7 @@
             resBox.innerHTML = '';
             return;
           }
-          var tType = normalizeTypeLabel(b.propertyType, b.need) || b.propertyType || '-';
+          var tType = getLeadTypeLabel(b) || b.propertyType || '-';
           var crit = getNormalizedBuyerCriteria(b);
           var isLandOnly = tType === 'Tanah';
           sumBox.innerHTML =
@@ -957,7 +984,7 @@
             resBox.innerHTML = '';
             return;
           }
-          var pType = normalizeTypeLabel(p.type, p.title + ' ' + p.specs) || p.type || 'Property';
+          var pType = normalizeTypeLabel(p.type, [p.type, p.title, p.specs, p.address].filter(Boolean).join(' ')) || p.type || 'Property';
           var isBu = String(p.urgency || '').indexOf('Cepat') !== -1;
           sumBox.innerHTML =
             "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;'>" +
@@ -972,7 +999,7 @@
 
           var leadMatches = db.buyers.filter(function (b) {
             if (['Deal', 'Batal'].indexOf(b.status) !== -1) return false;
-            var bType = normalizeTypeLabel(b.propertyType, b.need);
+            var bType = getLeadTypeLabel(b);
             return !bType || bType === pType;
           }).map(function (b) {
             var s = scoreBuyerForProperty(b, p);
@@ -1030,12 +1057,12 @@
         }
         panel.classList.remove('hidden');
 
-        var types = ['Rumah', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'];
+        var types = ['Rumah', 'Rumah Kost', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'];
         var activeType = document.getElementById('fPropType') ? document.getElementById('fPropType').value : '';
 
         var chips = types.map(function (tp) {
           var items = db.properties.filter(function (p) {
-            return (normalizeTypeLabel(p.type, p.title + ' ' + p.specs) || p.type) === tp;
+            return (normalizeTypeLabel(p.type, [p.type, p.title, p.specs, p.address].filter(Boolean).join(' ')) || p.type) === tp;
           });
           var avail = items.filter(function (p) { return (p.availability || 'Tersedia') === 'Tersedia'; }).length;
           var forSale = items.filter(function (p) {
@@ -1304,7 +1331,7 @@
         var propCustom = getCustomFields('property');
         var filteredProps = db.properties.filter(function (p) {
           if (q && JSON.stringify(p).toLowerCase().indexOf(q) === -1) return false;
-          if (fType && normalizeTypeLabel(p.type, p.title + ' ' + p.specs) !== normalizeTypeLabel(fType)) return false;
+          if (fType && normalizeTypeLabel(p.type, [p.type, p.title, p.specs, p.address].filter(Boolean).join(' ')) !== normalizeTypeLabel(fType)) return false;
           if (fStatus && !propSupportsMode(p, fStatus)) return false;
           if (fUrgency && (p.urgency || '') !== fUrgency) return false;
           if (fAvail && (p.availability || 'Tersedia') !== fAvail) return false;
@@ -1324,7 +1351,7 @@
           var own = db.owners.find(function (o) { return o.id === p.ownerId; });
           var loc = [p.district, p.city, p.province].filter(Boolean).join(', ');
           var isSold = (p.availability || 'Tersedia') !== 'Tersedia';
-          var normPType = normalizeTypeLabel(p.type, p.title + ' ' + p.specs) || p.type || 'Property';
+          var normPType = normalizeTypeLabel(p.type, [p.type, p.title, p.specs, p.address].filter(Boolean).join(' ')) || p.type || 'Property';
           var customHtml = propCustom.map(function (cf) {
             var v = p[cf.key];
             if (!v && v !== 0) return '';
@@ -1410,7 +1437,7 @@
           if (fLeadStatus && b.status !== fLeadStatus) return false;
           if (fLeadMatch && (b.matchStatus || '') !== fLeadMatch) return false;
           if (fLeadType) {
-            var bTypeNorm = normalizeTypeLabel(b.propertyType, b.need);
+            var bTypeNorm = getLeadTypeLabel(b);
             if (bTypeNorm !== normalizeTypeLabel(fLeadType)) return false;
           }
           if (fLeadArea) {
@@ -1430,7 +1457,7 @@
         document.getElementById('buyerBody').innerHTML = filteredBuyers.map(function (b) {
           var budgetText = Number(b.budget) > 0 ? rp(b.budget) : '-';
           var fuBadge = getFollowUpBadge(b);
-          var bTypeLabel = normalizeTypeLabel(b.propertyType, b.need) || b.propertyType || 'Rumah';
+          var bTypeLabel = getLeadTypeLabel(b);
           var customCells = buyerCustom.map(function (cf) {
             var v = b[cf.key];
             return '<td>' + esc(v || v === 0 ? (cf.type === 'price' ? rp(v) : v) : '-') + '</td>';
@@ -1527,11 +1554,11 @@
         var t = document.getElementById('modalTitle');
         var wrap = document.getElementById('modalBodyWrap');
 
-        var targetType = normalizeTypeLabel(b.propertyType, b.need) || b.propertyType || '-';
+        var targetType = getLeadTypeLabel(b) || b.propertyType || '-';
         t.textContent = 'Pencocokan Detail Unit untuk: ' + b.name;
         var budget = Number(b.budget || 0);
         var crit = getNormalizedBuyerCriteria(b);
-        var isLandOnly = normalizeTypeLabel(b.propertyType, b.need) === 'Tanah';
+        var isLandOnly = getLeadTypeLabel(b) === 'Tanah';
 
         var critSummaryParts = [
           (b.seekMode || 'Beli') + ' <b>' + esc(targetType) + '</b>',
@@ -1633,7 +1660,7 @@
         var t = document.getElementById('modalTitle');
         var wrap = document.getElementById('modalBodyWrap');
 
-        var propType = normalizeTypeLabel(p.type, p.title + ' ' + p.specs) || p.type || 'Property';
+        var propType = normalizeTypeLabel(p.type, [p.type, p.title, p.specs, p.address].filter(Boolean).join(' ')) || p.type || 'Property';
         var isLandOnly = propType === 'Tanah';
 
         t.textContent = 'Leads Cocok untuk: ' + p.title;
@@ -1650,7 +1677,7 @@
 
         var scored = db.buyers.filter(function (b) {
           if (['Deal', 'Batal'].indexOf(b.status) !== -1) return false;
-          var bType = normalizeTypeLabel(b.propertyType, b.need);
+          var bType = getLeadTypeLabel(b);
           return !bType || bType === propType;
         }).map(function (b) {
           return scoreBuyerForProperty(b, p);
@@ -2416,7 +2443,7 @@
               if (['Deal', 'Batal'].indexOf(b.status) !== -1) return false;
               var bSeek = b.seekMode || 'Beli';
               if (!propSupportsMode(payload, bSeek)) return false;
-              var bTypeNorm = normalizeTypeLabel(b.propertyType, b.need);
+              var bTypeNorm = getLeadTypeLabel(b);
               if (bTypeNorm && pTypeNorm && bTypeNorm !== pTypeNorm) return false;
               var budget = Number(b.budget || 0);
               var modeP = getPropPriceForMode(payload, bSeek);
