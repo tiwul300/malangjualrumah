@@ -806,6 +806,7 @@
               ps.facing ? 'Hadap ' + ps.facing : '',
               !item.isLandOnly && ps.floors ? ps.floors : ''
             ].filter(Boolean).join(' • ');
+            var targetMode = b.seekMode === 'Sewa' ? 'Sewa' : 'Jual';
             var activeModePrice = getPropPriceForMode(p, targetMode);
             var offerPropObj = Object.assign({}, p, { price: activeModePrice > 0 ? activeModePrice : p.price });
             var waText = buildOfferWaMessage(b.name, offerPropObj, item.propType, specLine) + (targetMode === 'Sewa' && Number(p.rentPrice || 0) > 0 ? ' (sewa/tahun)' : '');
@@ -1012,7 +1013,7 @@
             "<div style='font-size:12px;color:#059669;font-weight:700;margin-top:2px;'>" + formatPropPriceSummary(p) + (locText ? " <span style='color:#64748b;font-weight:400;'>&bull; " + esc(locText) + '</span>' : '') + '</div>' +
             "<div style='font-size:11px;color:#475569;'>Pemilik: " + esc(own ? own.name : '-') + (own ? ' (Komisi ' + esc(own.commission || 0) + '%)' : '') + '</div></div>' +
             "<div class='act-group'>" +
-              (((p.availability || 'Tersedia') !== 'Tersedia') ? "<span class='btn-sm btn-disabled' aria-disabled='true'>Sudah Deal / Tersewa</span>" : (isSold ? "<span class='tag tag-gray' style='margin-top:0;'>Sudah Laku</span>" : "<button type='button' class='btn-sm btn-match' data-match-prop='" + p.id + "'>Cari Leads</button>")) +
+              "<button type='button' class='btn-sm btn-match' data-match-prop='" + p.id + "'>Cari Leads</button>" +
               (own ? "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(own.phone, 'Halo ' + own.name + ', terkait unit ' + p.title) + "'>WA</a>" : '') +
             '</div></div>';
         }).join('') : "<div style='color:#94a3b8;font-size:13px;'>Belum ada listing BU.</div>";
