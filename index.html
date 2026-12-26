@@ -562,6 +562,14 @@
         domCardsCache: []
       };
 
+      const KNOWN_KECAMATAN = [
+        'Lowokwaru', 'Blimbing', 'Klojen', 'Sukun', 'Kedungkandang',
+        'Kepanjen', 'Singosari', 'Lawang', 'Dau', 'Karangploso',
+        'Pakis', 'Wagir', 'Tumpang', 'Jabung', 'Bululawang',
+        'Gondanglegi', 'Turen', 'Tajinan', 'Poncokusumo', 'Pakisaji',
+        'Batu', 'Bumiaji', 'Junrejo'
+      ];
+
       function getDbState() {
         return window.state || window.appState || null;
       }
@@ -604,10 +612,62 @@
         }
       }
 
-      function getCleanCardText(card) {
+      // Tambahkan spasi di antara elemen block/badge yang menempel saat dibaca sebagai textContent
+      function getSpacedCardText(card) {
         const clone = card.cloneNode(true);
         clone.querySelectorAll('button, a.btn, a.btn-sm, .actions, .card-actions').forEach(el => el.remove());
-        return (clone.textContent || '').replace(/Cari Leads|Edit|Hapus/gi, '').replace(/\s+/g, ' ').trim();
+        clone.querySelectorAll('div, p, h1, h2, h3, h4, span, li, br').forEach(el => {
+          el.appendChild(document.createTextNode(' '));
+        });
+        return (clone.textContent || '')
+          .replace(/Cari Leads|Edit|Hapus/gi, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function extractTitleFromCard(card, spacedText) {
+        // Prioritas 1: tag heading khusus judul
+        const h = card.querySelector('h3, h4, .title, .prop-title');
+        if (h) {
+          const t = (h.textContent || '').replace(/\s+/g, ' ').trim();
+          if (t.length > 3) return t;
+        }
+        // Prioritas 2: teks mulai dari "Rumah / Gudang / Ruko / Tanah / Apartemen / Hotel" di dalam kalimat judul
+        const titlePattern = spacedText.match(/(?:Tersedia|Terjual\s*\/\s*Tersewa)\s+([A-Z][^,]{6,95}?)(?=\s+(?:Dau|Batu|Pakis|Gadang|Blimbing|Klojen|Lowokwaru|Sukun|Kedungkandang|Singosari|Lawang|Kepanjen|Karangploso|Wagir|Tumpang|Jabung|Kota|Kabupaten|Kab\.|SHM|SHGB|On Hand|LT\s))/i);
+        if (titlePattern && titlePattern[1]) {
+          return titlePattern[1].trim();
+        }
+        // Prioritas 3: elemen <strong> atau <b> yang bukan harga/badge
+        const strongs = Array.from(card.querySelectorAll('strong, b'));
+        for (const el of strongs) {
+          const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (t.length > 6 && !/^Rp/i.test(t) && !/^(Primary|Secondary|Tersedia|Terjual|BU|SHM|On Hand)/i.test(t)) {
+            return t;
+          }
+        }
+        return spacedText.slice(0, 68);
+      }
+
+      function extractAreaFromText(spacedText) {
+        let kota = '';
+        if (/Kota\s+Malang/i.test(spacedText)) kota = 'Kota Malang';
+        else if (/Kabupaten\s+Malang|Kab\.?\s*Malang/i.test(spacedText)) kota = 'Kab. Malang';
+        else if (/Kota\s+Batu/i.test(spacedText)) kota = 'Kota Batu';
+
+        let kec = '';
+        for (const k of KNOWN_KECAMATAN) {
+          const re = new RegExp(`\b${k}\b`, 'i');
+          if (re.test(spacedText)) {
+            kec = k;
+            break;
+          }
+        }
+        // Handle nama daerah yang tidak masuk kecamatan (mis. Gadang -> Sukun/Kedungkandang)
+        if (!kec && /Gadang/i.test(spacedText)) kec = 'Gadang';
+        if (kec && kota) return `${kec}, ${kota}`;
+        if (kec) return kec;
+        if (kota) return kota;
+        return '-';
       }
 
       function extractPropertiesFromDom() {
@@ -617,54 +677,32 @@
         return cards.map((card, idx) => {
           const img = card.querySelector('img');
           const imgUrl = img ? img.getAttribute('src') || '' : '';
+          const spacedText = getSpacedCardText(card);
 
-          // Ambil judul bersih (tanpa teks badge atau tombol)
-          const headingEl = card.querySelector('h3, h4, .title, .prop-title');
-          let titleText = headingEl ? (headingEl.textContent || '').trim() : '';
-          const cleanText = getCleanCardText(card);
+          const titleText = extractTitleFromCard(card, spacedText);
 
-          if (!titleText) {
-            const strongEls = Array.from(card.querySelectorAll('strong, b'));
-            const candidate = strongEls
-              .map(el => (el.textContent || '').trim())
-              .find(t => t.length > 8 && !/^Rp/i.test(t) && !/On Hand|SHM|SHGB/i.test(t));
-            titleText = candidate || cleanText.slice(0, 68);
-          }
-
-          // Tipe (Rumah / Ruko / Tanah / Apartemen / Gudang / Hotel)
-          const typeMatch = cleanText.match(/(Rumah|Ruko|Tanah|Apartemen|Gudang|Hotel)/i);
+          // Tipe
+          const typeMatch = spacedText.match(/(Rumah|Ruko|Tanah|Apartemen|Gudang|Hotel)/i);
           const propType = typeMatch ? typeMatch[1] : '';
 
           // Harga
-          const priceMatches = cleanText.match(/Rp\s*[0-9.,]+(?:\s*(?:\/thn|\/tahun|jt|juta|m|miliar|rb))?/gi);
+          const priceMatches = spacedText.match(/Rp\s*[0-9.,]+(?:\s*(?:\/thn|\/tahun|jt|juta|m|miliar|rb))?/gi);
           const priceText = priceMatches ? priceMatches.slice(0, 2).join(' • ') : '-';
 
           // Spesifikasi ringkas (LT / LB)
-          const ltMatch = cleanText.match(/LT\s*[0-9.,]+\s*m[²2]?/i);
-          const lbMatch = cleanText.match(/LB\s*[0-9.,]+\s*m[²2]?/i);
+          const ltMatch = spacedText.match(/LT\s*[0-9.,]+\s*m[²2]?/i);
+          const lbMatch = spacedText.match(/LB\s*[0-9.,]+\s*m[²2]?/i);
           const specParts = [propType, ltMatch ? ltMatch[0] : '', lbMatch ? lbMatch[0] : ''].filter(Boolean);
 
           // Sumber Co-Broke / Listing Sendiri
-          let sourceLabel = '';
-          if (/Co-?Broke/i.test(cleanText)) sourceLabel = 'Co-Broke';
-          else if (/Listing Sendiri/i.test(cleanText)) sourceLabel = 'Listing Sendiri';
-          if (sourceLabel) specParts.push(sourceLabel);
+          if (/Co-?Broke/i.test(spacedText)) specParts.push('Co-Broke');
+          else if (/Listing Sendiri/i.test(spacedText)) specParts.push('Listing Sendiri');
 
-          // Area: ambil Kecamatan dari pola "...<Kecamatan>, <Kota/Kab>"
-          let areaText = '-';
-          const areaFullMatch = cleanText.match(/([A-Za-z\s]{3,22}),\s*(Kota Malang|Kabupaten Malang|Kab\.?\s*Malang|Kota Batu)/i);
-          if (areaFullMatch) {
-            const kec = areaFullMatch[1].replace(/^(Di|Jawa Timur|Timur|Batu|Malang)\s+/i, '').trim().split(/\s+/).slice(-2).join(' ');
-            const kotaShort = areaFullMatch[2].replace('Kabupaten ', 'Kab. ');
-            areaText = `${kec}, ${kotaShort}`;
-          } else {
-            const fallbackArea = cleanText.match(/(Klojen|Blimbing|Lowokwaru|Sukun|Kedungkandang|Kepanjen|Singosari|Lawang|Dau|Karangploso|Pakis|Wagir|Tumpang|Kota Batu|Kota Malang|Kab\.?\s*Malang)/i);
-            if (fallbackArea) areaText = fallbackArea[1];
-          }
+          const areaText = extractAreaFromText(spacedText);
 
           // Status badge
-          const isSold = /Terjual\s*\/\s*Tersewa|Terjual|Tersewa/i.test(cleanText);
-          const isBu = /BU|Butuh Cepat/i.test(cleanText);
+          const isSold = /Terjual\s*\/\s*Tersewa|Terjual|Tersewa/i.test(spacedText);
+          const isBu = /BU|Butuh Cepat/i.test(spacedText);
           let statusLabel = 'Aktif';
           let statusClass = 'mjr-badge-ok';
           if (isSold) {
