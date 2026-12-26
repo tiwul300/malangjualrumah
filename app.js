@@ -349,6 +349,35 @@
         render();
       }
 
+      var undoTimer = null;
+      function showToast(msg, onUndo, btnLabel) {
+        var box = document.getElementById('mjrToast');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'mjrToast';
+          box.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;display:flex;align-items:center;gap:12px;z-index:9999;box-shadow:0 10px 25px rgba(0,0,0,0.22);max-width:92vw;';
+          document.body.appendChild(box);
+        }
+        box.innerHTML = '<span>' + esc(msg) + '</span>' +
+          (onUndo ? "<button type='button' id='mjrToastUndo' style='background:#10b981;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-weight:700;cursor:pointer;white-space:nowrap;'>" + esc(btnLabel || 'Urungkan') + '</button>' : '');
+        box.classList.remove('hidden');
+
+        if (undoTimer) clearTimeout(undoTimer);
+        if (onUndo) {
+          var undoBtn = document.getElementById('mjrToastUndo');
+          if (undoBtn) {
+            undoBtn.onclick = function () {
+              onUndo();
+              box.classList.add('hidden');
+              if (undoTimer) clearTimeout(undoTimer);
+            };
+          }
+        }
+        undoTimer = setTimeout(function () {
+          box.classList.add('hidden');
+        }, btnLabel ? 12000 : 6000);
+      }
+
       function calcDealCommission(deal) {
         var prop = db.properties.find(function (p) { return p.id === deal.propertyId; });
         var own = prop ? db.owners.find(function (o) { return o.id === prop.ownerId; }) : null;
@@ -2553,9 +2582,14 @@
         var delOwner = target.closest('[data-del-owner]');
         if (delOwner) {
           var oid = delOwner.getAttribute('data-del-owner');
-          if (window.confirm('Yakin hapus data Pemilik Property ini?')) {
-            db.owners = db.owners.filter(function (o) { return o.id !== oid; });
+          var idxO = db.owners.findIndex(function (o) { return o.id === oid; });
+          if (idxO !== -1 && window.confirm('Yakin hapus data Pemilik Property ini?')) {
+            var removedO = db.owners.splice(idxO, 1)[0];
             saveDb();
+            showToast('Pemilik "' + (removedO.name || '') + '" dihapus.', function () {
+              db.owners.splice(idxO, 0, removedO);
+              saveDb();
+            });
           }
           return;
         }
@@ -2568,9 +2602,14 @@
         var delBuyer = target.closest('[data-del-buyer]');
         if (delBuyer) {
           var bid = delBuyer.getAttribute('data-del-buyer');
-          if (window.confirm('Yakin hapus data Leads ini?')) {
-            db.buyers = db.buyers.filter(function (b) { return b.id !== bid; });
+          var idxB = db.buyers.findIndex(function (b) { return b.id === bid; });
+          if (idxB !== -1 && window.confirm('Yakin hapus data Leads ini?')) {
+            var removedB = db.buyers.splice(idxB, 1)[0];
             saveDb();
+            showToast('Leads "' + (removedB.name || '') + '" dihapus.', function () {
+              db.buyers.splice(idxB, 0, removedB);
+              saveDb();
+            });
           }
           return;
         }
@@ -2585,9 +2624,14 @@
         if (delProp) {
           e.stopPropagation();
           var pid = delProp.getAttribute('data-del-prop');
-          if (window.confirm('Yakin hapus Property ini?')) {
-            db.properties = db.properties.filter(function (p) { return p.id !== pid; });
+          var idxP = db.properties.findIndex(function (p) { return p.id === pid; });
+          if (idxP !== -1 && window.confirm('Yakin hapus Property ini?')) {
+            var removedP = db.properties.splice(idxP, 1)[0];
             saveDb();
+            showToast('Properti "' + (removedP.title || '') + '" dihapus.', function () {
+              db.properties.splice(idxP, 0, removedP);
+              saveDb();
+            });
           }
           return;
         }
@@ -2604,9 +2648,14 @@
         if (delDeal) {
           e.stopPropagation();
           var did = delDeal.getAttribute('data-del-deal');
-          if (window.confirm('Yakin hapus Transaksi ini?')) {
-            db.deals = db.deals.filter(function (d) { return d.id !== did; });
+          var idxD = db.deals.findIndex(function (d) { return d.id === did; });
+          if (idxD !== -1 && window.confirm('Yakin hapus Transaksi ini?')) {
+            var removedD = db.deals.splice(idxD, 1)[0];
             saveDb();
+            showToast('Transaksi "' + (removedD.title || '') + '" dihapus.', function () {
+              db.deals.splice(idxD, 0, removedD);
+              saveDb();
+            });
           }
           return;
         }
@@ -2625,9 +2674,15 @@
         var delCoBtn = target.closest('[data-del-coagent]');
         if (delCoBtn) {
           var caId = delCoBtn.getAttribute('data-del-coagent');
-          if (window.confirm('Hapus agent rekanan ini?')) {
-            db.coAgents = (db.coAgents || []).filter(function (c) { return c.id !== caId; });
+          if (!Array.isArray(db.coAgents)) db.coAgents = [];
+          var idxCa = db.coAgents.findIndex(function (c) { return c.id === caId; });
+          if (idxCa !== -1 && window.confirm('Hapus agent rekanan ini?')) {
+            var removedCa = db.coAgents.splice(idxCa, 1)[0];
             saveDb();
+            showToast('Agent "' + (removedCa.name || '') + '" dihapus.', function () {
+              db.coAgents.splice(idxCa, 0, removedCa);
+              saveDb();
+            });
           }
           return;
         }
@@ -3034,6 +3089,22 @@
             document.getElementById('authOverlay').classList.remove('hidden');
           }
         });
+      }
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./sw.js').then(function (reg) {
+          reg.addEventListener('updatefound', function () {
+            var newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', function () {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                showToast('Versi baru tersedia.', function () {
+                  window.location.reload();
+                }, 'Muat Ulang');
+              }
+            });
+          });
+        }).catch(function () {});
       }
 
       setTab('dashboard');
