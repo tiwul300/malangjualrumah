@@ -938,8 +938,7 @@
                 lines.push('   Harga: ' + formatPropPriceSummary(pr) + (specTxt ? ' | ' + specTxt : '') + ' | Cocok ' + it.score + '%');
               });
               lines.push('', 'Boleh info unit nomor berapa yang paling menarik untuk dikirim detail & jadwal survei?');
-              var finalText = lines.join('
-');
+              var finalText = lines.join('\n');
               if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(finalText).then(function () {
                   showToast('Shortlist ' + top5.length + ' unit disalin ke clipboard.');
