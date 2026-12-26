@@ -160,6 +160,83 @@
       line-height: 1.45;
       color: #1e293b;
     }
+    @media (max-width: 768px) {
+  html, body, .layout, .content {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+
+  /* Header lebih ringkas di HP */
+  .top-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 4px;
+  }
+  .top-actions .btn {
+    white-space: nowrap;
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+
+  /* Tabel Leads & Pemilik jadi kartu vertikal tanpa scroll kanan-kiri */
+  #tab-buyers .table-wrap,
+  #tab-owners .table-wrap {
+    overflow-x: visible;
+    border: none;
+    background: transparent;
+  }
+  #tab-buyers table,
+  #tab-buyers thead,
+  #tab-buyers tbody,
+  #tab-buyers tr,
+  #tab-buyers td,
+  #tab-owners table,
+  #tab-owners thead,
+  #tab-owners tbody,
+  #tab-owners tr,
+  #tab-owners td {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+  }
+  #tab-buyers thead,
+  #tab-owners thead {
+    display: none;
+  }
+  #tab-buyers tr,
+  #tab-owners tr {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  }
+  #tab-buyers td,
+  #tab-owners td {
+    padding: 4px 0;
+    border: none;
+    white-space: normal !important;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  #tab-buyers td:last-child,
+  #tab-owners td:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  /* Cegah teks panjang & tombol drawer kepotong */
+  .mjr-pagination-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
   </style>
 </head>
 <body>
