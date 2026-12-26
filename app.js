@@ -439,6 +439,18 @@
         return { code: 'upcoming', html: "<span class='tag tag-blue'>Terjadwal</span>" };
       }
 
+      function isStaleLead(buyer) {
+        if (!buyer) return false;
+        var closed = ['Deal', 'Batal', 'No Respon'].indexOf(buyer.status) !== -1;
+        if (closed) return false;
+        var refDate = buyer.lastFollowUpDate || buyer.entryDate;
+        if (!refDate) return false;
+        var t = new Date(refDate + 'T00:00:00').getTime();
+        if (isNaN(t)) return false;
+        var diffDays = Math.floor((Date.now() - t) / 86400000);
+        return diffDays > 7;
+      }
+
       function setTab(name) {
         var panels = document.querySelectorAll('.tab-panel');
         for (var i = 0; i < panels.length; i++) panels[i].classList.add('hidden');
@@ -846,7 +858,7 @@
                 (crit.minLandArea > 0 ? ' &bull; LT Min: <b>' + crit.minLandArea + 'm²</b>' : '') +
                 (!isLandOnly && crit.minBedrooms > 0 ? ' &bull; KT Min: <b>' + crit.minBedrooms + '</b>' : '') +
               '</div></div>' +
-              "<button type='button' class='btn-sm btn-match' data-match-buyer='" + b.id + "'>Modal Detail</button>" +
+              "<div class='act-group'><button type='button' class='btn-sm' id='copyShortlistWaBtn'>Salin Shortlist WA</button><button type='button' class='btn-sm btn-match' data-match-buyer='" + b.id + "'>Modal Detail</button></div>" +
             '</div>';
 
           var matches = db.properties.filter(function (p) {
@@ -899,7 +911,45 @@
                 "<button type='button' class='btn-sm btn-edit' data-quick-deal-buyer='" + b.id + "' data-quick-deal-prop='" + p.id + "'>+ Buat Transaksi</button>" +
               '</div>' +
             '</div>';
-          }).join('') : "<div class='card' style='color:#64748b;font-size:13px;'>Belum ada unit yang memenuhi filter kecocokan saat ini. Coba turunkan Skor Min atau matikan 100% Tanpa Selisih.</div>";
+          }).join('') : "<div class='card' style='color:#64748b;
+          var copyShortBtn = document.getElementById('copyShortlistWaBtn');
+          if (copyShortBtn) {
+            copyShortBtn.onclick = function () {
+              var top5 = matches.slice(0, 5);
+              if (!top5.length) {
+                window.alert('Belum ada unit shortlist untuk disalin.');
+                return;
+              }
+              var lines = [
+                'Halo Kak ' + b.name + ', berikut shortlist unit dari Malang Jual Rumah yang sesuai kriteria Kakak:',
+                ''
+              ];
+              top5.forEach(function (it, idx) {
+                var pr = it.prop;
+                var sp = it.pSpec || {};
+                var specTxt = [
+                  sp.landArea > 0 ? 'LT ' + sp.landArea + 'm²' : '',
+                  !it.isLandOnly && sp.buildingArea > 0 ? 'LB ' + sp.buildingArea + 'm²' : '',
+                  !it.isLandOnly && sp.bedrooms > 0 ? sp.bedrooms + ' KT' : '',
+                  sp.facing ? 'Hadap ' + sp.facing : ''
+                ].filter(Boolean).join(', ');
+                var areaTxt = [pr.district, pr.city].filter(Boolean).join(', ');
+                lines.push((idx + 1) + '. *' + pr.title + '* (' + areaTxt + ')');
+                lines.push('   Harga: ' + formatPropPriceSummary(pr) + (specTxt ? ' | ' + specTxt : '') + ' | Cocok ' + it.score + '%');
+              });
+              lines.push('', 'Boleh info unit nomor berapa yang paling menarik untuk dikirim detail & jadwal survei?');
+              var finalText = lines.join('\n');
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(finalText).then(function () {
+                  showToast('Shortlist ' + top5.length + ' unit disalin ke clipboard.');
+                }).catch(function () {
+                  window.prompt('Salin teks shortlist WA:', finalText);
+                });
+              } else {
+                window.prompt('Salin teks shortlist WA:', finalText);
+              }
+            };
+          }font-size:13px;'>Belum ada unit yang memenuhi filter kecocokan saat ini. Coba turunkan Skor Min atau matikan 100% Tanpa Selisih.</div>";
         } else {
           var p = db.properties.find(function (x) { return x.id === targetSel.value; }) || db.properties[0];
           if (!p) {
@@ -1100,6 +1150,27 @@
             '</div></div>';
         }).join('') : "<div style='color:#94a3b8;font-size:13px;'>Semua jadwal follow up aman hari ini.</div>";
         });
+        var staleLeads = db.buyers.filter(isStaleLead);
+        var staleBox = document.getElementById('staleDashBox');
+        if (!staleBox) {
+          var fuParent = document.getElementById('fuDashBox').parentNode;
+          var wrap = document.createElement('div');
+          wrap.style.marginTop = '12px';
+          wrap.innerHTML = "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;'><strong style='font-size:13px;color:#b45309;'>Stale Leads (&gt; 7 hari tanpa FU)</strong><span id='staleDashCount' class='tag tag-amber' style='margin-top:0;'>0</span></div><div id='staleDashBox'></div>";
+          fuParent.appendChild(wrap);
+          staleBox = document.getElementById('staleDashBox');
+        }
+        var staleCntEl = document.getElementById('staleDashCount');
+        if (staleCntEl) staleCntEl.textContent = staleLeads.length;
+        staleBox.innerHTML = staleLeads.length ? staleLeads.slice(0, 8).map(function (b) {
+          var refD = b.lastFollowUpDate || b.entryDate || '-';
+          var daysAgo = Math.floor((Date.now() - new Date(refD + 'T00:00:00').getTime()) / 86400000);
+          return "<div style='padding:7px 8px;border:1px solid #fed7aa;background:#fff7ed;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;'>" +
+            "<div><b>" + esc(b.name) + "</b> <span class='tag tag-amber'>" + daysAgo + " hari</span>" +
+            "<div style='font-size:11px;color:#7c2d12;'>FU terakhir: " + esc(refD) + " &bull; " + esc(b.preferredCity || b.propertyType || '-') + "</div></div>" +
+            "<div class='act-group'><button type='button' class='btn-sm btn-edit' data-done-fu='" + b.id + "'>FU Sekarang</button></div>" +
+            "</div>";
+        }).join('') : "<div style='color:#94a3b8;font-size:12px;'>Tidak ada leads mengendap &gt; 7 hari.</div>";
 
         safeSection('Listing BU', function () {
         var bus = db.properties.filter(function (p) {
@@ -1292,6 +1363,7 @@
                 return chips.length ? "<div style='margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;'>" + chips.map(function (c) { return "<span class='tag tag-blue' style='margin-top:0;margin-right:0;'>" + esc(c) + '</span>'; }).join('') + '</div>' : '';
               })() +
               (hasField('property', 'specs') && p.specs ? "<div style='font-size:12px;color:#475569;margin-top:8px;white-space:pre-line;line-height:1.45;'>" + esc(p.specs) + '</div>' : '') +
+              (p.catalogUrl ? "<div style='margin-top:6px;'><a href='" + esc(p.catalogUrl) + "' target='_blank' rel='noopener' style='font-size:11px;font-weight:700;color:#047857;text-decoration:underline;'>Buka di Katalog Web</a></div>" : '') +
               customHtml +
             '</div>' +
             "<div style='margin-top:12px;padding-top:10px;border-top:1px solid #f1f5f9;'>" +
