@@ -175,7 +175,19 @@
         }
       } catch (err) {}
 
+      // Buang entri kosong/rusak agar satu data jelek tidak membuat layar kosong
+      function cleanDb() {
+        function toList(v) {
+          var arr = Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.keys(v).map(function (k) { return v[k]; }) : []);
+          return arr.filter(function (x) { return x && typeof x === 'object'; });
+        }
+        ['owners', 'coAgents', 'buyers', 'properties', 'deals', 'activities'].forEach(function (k) { db[k] = toList(db[k]); });
+        if (!db.schemas || typeof db.schemas !== 'object') db.schemas = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));
+        Object.keys(db.schemas).forEach(function (m) { db.schemas[m] = toList(db.schemas[m]); });
+      }
+
       function migrateUrgencyToProperty() {
+        cleanDb();
         if (!db || !db.schemas) return;
         if (Array.isArray(db.schemas.owner)) {
           db.schemas.owner = db.schemas.owner.filter(function (f) { return f.key !== 'urgency'; });
@@ -312,7 +324,7 @@
       function waUrl(phone, text) {
         var num = normalizeWaPhone(phone);
         if (!num) return '#';
-        return 'https://wa.me/' + num + '?text=' + encodeURIComponent(text);
+        return 'https://wa.me/' + num + '?text=' + encodeURIComponent(String(text).replace(/([\uD800-\uDBFF][\uDC00-\uDFFF])|[\uD800-\uDFFF]/g, function (m, pair) { return pair || ''; }));
       }
 
       function getSchema(menu) {
@@ -958,10 +970,36 @@
         }
       }
 
-      function render() {
-        var q = qText.toLowerCase();
-        var stages = getStages();
+      var renderErrors = [];
 
+      function safeSection(name, fn) {
+        try { fn(); } catch (err) {
+          console.error(name, err);
+          renderErrors.push(name + ': ' + (err && err.message ? err.message : err));
+        }
+      }
+
+      function showRenderErrors() {
+        var box = document.getElementById('renderErrorBox');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'renderErrorBox';
+          box.className = 'dup-warn';
+          var main = document.querySelector('.content');
+          main.insertBefore(box, main.firstChild);
+        }
+        box.classList.toggle('hidden', !renderErrors.length);
+        box.textContent = renderErrors.length ? 'Ada data bermasalah. ' + renderErrors.join(' | ') : '';
+      }
+
+      function render() {
+        renderErrors = [];
+        cleanDb();
+        var q = qText.toLowerCase();
+        var stages = [];
+        safeSection('Tahap', function () { stages = getStages(); });
+
+        safeSection('Ringkasan', function () {
         var activeDeals = db.deals.filter(function (d) { return d.stage !== 'Closing'; });
         var closedDeals = db.deals.filter(function (d) { return d.stage === 'Closing'; });
         var pipeSum = activeDeals.reduce(function (s, d) { return s + Number(d.value || 0); }, 0);
@@ -973,7 +1011,9 @@
           "<div class='card'><div style='font-size:12px;color:#64748b;'>Proyeksi Komisi Bersih</div><div style='font-size:18px;font-weight:700;color:#059669;margin-top:4px;'>" + rp(projCommSum) + '</div></div>' +
           "<div class='card'><div style='font-size:12px;color:#64748b;'>Komisi Closing (" + closedDeals.length + " Deal)</div><div style='font-size:18px;font-weight:700;color:#1d4ed8;margin-top:4px;'>" + rp(realizedCommSum) + '</div></div>' +
           "<div class='card'><div style='font-size:12px;color:#64748b;'>Inventaris &amp; Leads</div><div style='font-size:18px;font-weight:700;margin-top:4px;'>" + db.properties.length + ' Unit / ' + db.buyers.length + ' Leads</div></div>';
+        });
 
+        safeSection('Follow Up', function () {
         var dueLeads = db.buyers.filter(function (b) {
           var st = getFollowUpBadge(b).code;
           return st === 'overdue' || st === 'today';
@@ -1001,7 +1041,9 @@
               "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(b.phone, msg) + "'>WA</a>" +
             '</div></div>';
         }).join('') : "<div style='color:#94a3b8;font-size:13px;'>Semua jadwal follow up aman hari ini.</div>";
+        });
 
+        safeSection('Listing BU', function () {
         var bus = db.properties.filter(function (p) {
           return String(p.urgency || '').indexOf('Cepat') !== -1 && (p.availability || 'Tersedia') === 'Tersedia';
         });
@@ -1017,11 +1059,15 @@
               (own ? "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(own.phone, 'Halo ' + own.name + ', terkait unit ' + p.title) + "'>WA</a>" : '') +
             '</div></div>';
         }).join('') : "<div style='color:#94a3b8;font-size:13px;'>Belum ada listing BU.</div>";
+        });
 
+        safeSection('Aktivitas', function () {
         document.getElementById('actBox').innerHTML = db.activities.slice(0, 6).map(function (a) {
           return "<div style='padding:8px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;font-size:13px;'>" + esc(a.text) + " <span style='color:#94a3b8;font-size:11px;'>(" + esc(a.time) + ')</span></div>';
         }).join('');
+        });
 
+        safeSection('Pipeline', function () {
         var dealCustom = getCustomFields('deal');
         document.getElementById('kanbanBox').innerHTML = stages.map(function (st) {
           var list = db.deals.filter(function (d) {
@@ -1109,7 +1155,9 @@
             }
           });
         }
+        });
 
+        safeSection('Inventaris', function () {
         updateCityAndDistrictFilterDropdowns();
         renderPropSummaryPanel();
         var fType = document.getElementById('fPropType').value;
@@ -1206,7 +1254,9 @@
             '</div>' +
           '</div>';
         }).join('') : "<div class='card' style='color:#64748b;'>Tidak ada properti yang sesuai dengan filter.</div>";
+        });
 
+        safeSection('Leads', function () {
         var fLeadFu = document.getElementById('fLeadFu').value;
         var fLeadStatus = document.getElementById('fLeadStatus').value;
         var fLeadMatch = document.getElementById('fLeadMatch').value;
@@ -1291,7 +1341,9 @@
             '</div></td>' +
           '</tr>';
         }).join('');
+        });
 
+        safeSection('Pemilik', function () {
         var ownerCustom = getCustomFields('owner');
         document.getElementById('ownerHead').innerHTML =
           '<tr>' +
@@ -1327,12 +1379,14 @@
             '</div></td>' +
           '</tr>';
         }).join('');
+        });
 
-        renderSettings();
-        var mmPanel = document.getElementById('tab-matchmaker');
-        if (mmPanel && !mmPanel.classList.contains('hidden')) {
-          renderMatchmakerTab(true);
-        }
+        safeSection('Setting', renderSettings);
+        safeSection('Matchmaker', function () {
+          var mmPanel = document.getElementById('tab-matchmaker');
+          if (mmPanel && !mmPanel.classList.contains('hidden')) renderMatchmakerTab(true);
+        });
+        showRenderErrors();
       }
 
       function openMatchBuyerModal(buyerId) {
@@ -2876,13 +2930,16 @@
             var remote = snap.data();
             if (remote && remote.data && typeof remote.data === 'object') {
               isApplyingRemote = true;
+              try {
               db = Object.assign(JSON.parse(JSON.stringify(initData)), remote.data);
               if (!db.schemas) db.schemas = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));
               migrateUrgencyToProperty();
               migrateSchemaFields();
               try { window.localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
               render();
-              isApplyingRemote = false;
+              } finally {
+                isApplyingRemote = false;
+              }
               setCloudStatus('Cloud Tersinkron', 'Akun: ' + (cloudUser.email || 'Aktif'), false);
             }
           } else {
