@@ -905,14 +905,14 @@
             '</div>';
 
          var targetMode = b.seekMode === 'Sewa' ? 'Sewa' : 'Jual';
-var matches = db.properties.filter(function (p) {
-  if ((p.availability || 'Tersedia') !== 'Tersedia') return false;
-  if (!propSupportsMode(p, targetMode)) return false;
-  if (buOnly && String(p.urgency || '').indexOf('Cepat') === -1) return false;
-  return true;
-})
-          }).map(function (p) {
-            var s = scorePropertyForBuyer(p, b);
+      var matches = db.properties.filter(function (p) {
+        if ((p.availability || 'Tersedia') !== 'Tersedia') return false;
+        if (!propSupportsMode(p, targetMode)) return false;
+        if (buOnly && String(p.urgency || '').indexOf('Cepat') === -1) return false;
+        return true;
+      })
+      .map(function (p) {
+        var s = scorePropertyForBuyer(p, b);
             s.strictPass = s.typeMatch && s.warnings.length === 0;
             return s;
           }).filter(function (item) {
