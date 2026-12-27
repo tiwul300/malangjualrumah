@@ -3301,6 +3301,73 @@
         }).catch(function () {});
       }
 
+
+      function archiveAndClearDeals() {
+        var dealCount = Array.isArray(db.deals) ? db.deals.length : 0;
+        if (dealCount === 0) {
+          window.alert('Tidak ada data transaksi (deals) untuk diarsipkan.');
+          return;
+        }
+        var yearLabel = String(new Date().getFullYear());
+        var ok = window.confirm(
+          'Arsipkan & kosongkan ' + dealCount + ' transaksi (deals) saat ini?\n\n' +
+          '1. File arsip JSON khusus transaksi akan otomatis diunduh.\n' +
+          '2. Setelah itu, Pipeline & KPI Transaksi akan mulai bersih dari 0.\n' +
+          '3. Data Pemilik, Co-Agent, Leads, dan Properti tetap aman.'
+        );
+        if (!ok) return;
+
+        var archivedDeals = JSON.parse(JSON.stringify(db.deals));
+        var payload = {
+          meta: {
+            app: 'malangjualrumah-crm',
+            type: 'deals-archive',
+            archivedAt: new Date().toISOString(),
+            archivedBy: (typeof cloudUser !== 'undefined' && cloudUser && cloudUser.email) ? cloudUser.email : 'local-only',
+            count: dealCount
+          },
+          deals: archivedDeals
+        };
+
+        var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'malangjualrumah-arsip-transaksi-' + yearLabel + '-' + getTodayStr() + '.json';
+        a.click();
+
+        db.deals = [];
+        recordAuditLog('ARCHIVE_CLEAR_DEALS', 'deal', '', 'Arsipkan & kosongkan ' + dealCount + ' transaksi (' + yearLabel + ')');
+        addActivity('Tutup buku ' + yearLabel + ': ' + dealCount + ' transaksi diarsipkan ke JSON & pipeline dikosongkan.');
+        saveDb();
+        showToast('Arsip ' + dealCount + ' transaksi diunduh & pipeline siap untuk periode baru.', function () {
+          undoLockUntil = Date.now() + 2500;
+          db.deals = archivedDeals;
+          recordAuditLog('UNDO_ARCHIVE_CLEAR_DEALS', 'deal', '', 'Urungkan pengosongan transaksi');
+          saveDb();
+        }, 'Urungkan');
+      }
+
+      function ensureArchiveDealsButton() {
+        if (document.getElementById('archiveDealsBtn')) return;
+        var exportBtn = document.getElementById('exportBtn');
+        var resetBtn = document.getElementById('resetBtn');
+        var host = (resetBtn && resetBtn.parentNode) ? resetBtn.parentNode : ((exportBtn && exportBtn.parentNode) ? exportBtn.parentNode : null);
+        if (!host) return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = 'archiveDealsBtn';
+        btn.className = 'btn-sm';
+        btn.style.cssText = 'border:1px solid #f59e0b;background:#fffbeb;color:#92400e;font-weight:700;';
+        btn.textContent = 'Arsipkan & Kosongkan Transaksi';
+        btn.addEventListener('click', archiveAndClearDeals);
+        if (resetBtn && resetBtn.parentNode === host) {
+          host.insertBefore(btn, resetBtn);
+        } else {
+          host.appendChild(btn);
+        }
+      }
+
+      ensureArchiveDealsButton();
       var fixedLeadsOnBoot = migrateLegacyLeadTypes();
       if (fixedLeadsOnBoot > 0) { try { window.localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
       setTab('dashboard');
