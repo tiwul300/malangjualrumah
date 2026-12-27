@@ -681,6 +681,37 @@
         }
         return rp(saleP > 0 ? saleP : rentP);
       }
+      function getListingFreshness(p) {
+        if (!p || typeof p !== 'object') {
+          return { label: 'Update tdk tercatat', days: null, color: '#64748b', bg: '#f1f5f9' };
+        }
+        var raw = p.updatedAt || p.lastUpdated || p.updated_at || p.tglUpdate || p.listedAt || p.tanggalInput || p.createdAt || p.created_at || p.date || p.timestamp;
+        var ts = NaN;
+        if (typeof raw === 'number') {
+          ts = raw < 1e12 ? raw * 1000 : raw;
+        } else if (raw && typeof raw === 'object' && typeof raw.seconds === 'number') {
+          ts = raw.seconds * 1000;
+        } else if (typeof raw === 'string' && raw.trim()) {
+          var parsed = Date.parse(raw.trim());
+          if (!isNaN(parsed)) ts = parsed;
+        }
+        if (isNaN(ts)) {
+          return { label: 'Update tdk tercatat', days: null, color: '#64748b', bg: '#f1f5f9' };
+        }
+        var diffDays = Math.max(0, Math.floor((Date.now() - ts) / 86400000));
+        var dateStr = new Date(ts).toLocaleDateString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+          year: '2-digit'
+        });
+        if (diffDays <= 14) {
+          return { label: 'Fresh · ' + diffDays + ' hr (' + dateStr + ')', days: diffDays, color: '#059669', bg: '#ecfdf5' };
+        }
+        if (diffDays <= 45) {
+          return { label: 'DOM ' + diffDays + ' hr (' + dateStr + ')', days: diffDays, color: '#d97706', bg: '#fffbeb' };
+        }
+        return { label: 'Perlu cek · ' + diffDays + ' hr (' + dateStr + ')', days: diffDays, color: '#dc2626', bg: '#fef2f2' };
+      }
 
       function scorePropertyForBuyer(p, b) {
         var targetMode = b.seekMode === 'Sewa' ? 'Sewa' : 'Jual';
@@ -1383,6 +1414,8 @@
           var isBuUnit = String(p.urgency || '').indexOf('Cepat') !== -1;
           var isCoUnit = (p.sourceType || 'Listing Sendiri') === 'Co-Broke Agent Lain';
           var mktShort = (p.marketType || 'Secondary') === 'Primary (Developer)' ? 'Primary' : 'Secondary';
+              var fresh = getListingFreshness(p);
+          var freshBadgeHtml = "<span style='background:" + fresh.bg + ";color:" + fresh.color + ";padding:2px 6px;border-radius:999px;font-weight:700;font-size:10px;white-space:nowrap;'>" + esc(fresh.label) + "</span>";
           return "<div class='card prop-card" + (isSold ? ' is-sold' : '') + "' data-card-prop='" + p.id + "'>" +
             '<div>' +
               "<div style='display:flex;justify-content:space-between;align-items:flex-start;gap:8px;'>" +
@@ -1396,7 +1429,10 @@
               "<div style='font-weight:800;font-size:16px;line-height:1.35;color:#0f172a;margin-top:6px;'>" + esc(p.title) + '</div>' +
               (loc ? "<div style='font-size:12px;color:#475569;font-weight:500;margin-top:4px;'>" + esc(loc) + '</div>' : '') +
               (hasField('property', 'address') ? "<div style='font-size:12px;color:#64748b;margin-top:1px;'>" + esc(p.address || '-') + '</div>' : '') +
-              (hasField('property', 'certificate') ? "<div style='margin-top:6px;'><span class='tag' style='margin-top:0;'>" + esc(p.certificate || '-') + ' &bull; ' + esc(p.certificateStatus || '-') + '</span></div>' : '') +
+              "<div style='margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;'>" +
+  (hasField('property', 'certificate') ? "<span class='tag' style='margin-top:0;'>" + esc(p.certificate || '-') + ' &bull; ' + esc(p.certificateStatus || '-') + '</span>' : '') +
+  freshBadgeHtml +
+'</div>' +
               (function () {
                 var ps = getNormalizedPropSpecs(p);
                 var chips = [];
@@ -2429,8 +2465,12 @@
               return;
             }
           }
-
+         
           if (type === 'property') {
+                 var nowIso = new Date().toISOString();
+            if (!editId || !payload.createdAt) payload.createdAt = nowIso;
+            payload.updatedAt = nowIso;
+            payload.lastUpdated = nowIso;
             if (payload.sourceType === 'Co-Broke Agent Lain' && payload.coAgentId) {
               var chosenCa = (db.coAgents || []).find(function (x) { return x.id === payload.coAgentId; });
               if (chosenCa) {
