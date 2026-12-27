@@ -260,6 +260,22 @@
 
       migrateSchemaFields();
 
+      function migrateLegacyLeadTypes() {
+        cleanDb();
+        if (!Array.isArray(db.buyers)) return 0;
+        var changed = 0;
+        db.buyers.forEach(function (b) {
+          if (!b) return;
+          var detected = getLeadTypeLabel(b);
+          if (detected && b.propertyType !== detected) {
+            b.propertyType = detected;
+            changed++;
+          }
+        });
+        return changed;
+      }
+
+
       var qText = '';
       var dragId = null;
       var currentSettingMenu = 'owner';
@@ -3161,8 +3177,15 @@
               if (!db.schemas) db.schemas = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));
               migrateUrgencyToProperty();
               migrateSchemaFields();
+              var fixedFromCloud = migrateLegacyLeadTypes();
               try { window.localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {}
               render();
+              if (fixedFromCloud > 0 && cloudEnabled && cloudUser) {
+                setTimeout(function () {
+                  pushToCloud();
+                  showToast('Berhasil merapikan ' + fixedFromCloud + ' data tipe Leads lama (contoh: Rumah → Rumah Kost) di Cloud.');
+                }, 400);
+              }
               } finally {
                 isApplyingRemote = false;
               }
@@ -3278,6 +3301,8 @@
         }).catch(function () {});
       }
 
+      var fixedLeadsOnBoot = migrateLegacyLeadTypes();
+      if (fixedLeadsOnBoot > 0) { try { window.localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} }
       setTab('dashboard');
       render();
     })();
