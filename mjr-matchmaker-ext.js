@@ -96,7 +96,7 @@
 
   function formatShortRp(n) {
     var v = Math.abs(Number(n || 0));
-    var sign = Number(n || 0) < 0 ? '-' : (Number(n || 0) > 0 ? '+' : '');
+    var sign = Number(n || 0) < 0 ? '-' : '';
     if (v >= 1000000000) return sign + 'Rp ' + (v / 1000000000).toFixed(2).replace(/\.00$/, '').replace('.', ',') + ' M';
     if (v >= 1000000) return sign + 'Rp ' + Math.round(v / 1000000) + ' jt';
     return sign + 'Rp ' + v.toLocaleString('id-ID');
