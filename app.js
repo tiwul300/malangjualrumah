@@ -74,6 +74,22 @@
   function setHtml(id, html) { var el = byId(id); if (el) el.innerHTML = html; }
   function getVal(id) { var el = byId(id); return el ? el.value : ''; }
 
+  function hideAuthOverlay() {
+    var ov = byId('authOverlay');
+    if (ov) {
+      ov.classList.add('hidden');
+      ov.style.display = 'none';
+    }
+  }
+
+  function showAuthOverlay() {
+    var ov = byId('authOverlay');
+    if (ov) {
+      ov.classList.remove('hidden');
+      ov.style.display = 'flex';
+    }
+  }
+
   var db = JSON.parse(JSON.stringify(initData));
   try {
     var saved = window.localStorage.getItem(KEY) || window.localStorage.getItem('mjr_crm_data_v3');
@@ -198,15 +214,20 @@
     box.innerHTML = '<span>' + esc(msg) + '</span>' +
       (onUndo ? "<button type='button' id='mjrToastUndo' style='background:#10b981;color:#fff;border:none;padding:6px 10px;border-radius:6px;font-weight:700;cursor:pointer;white-space:nowrap;'>" + esc(btnLabel || 'Urungkan') + '</button>' : '');
     box.classList.remove('hidden');
+    box.style.display = 'flex';
     if (undoTimer) clearTimeout(undoTimer);
     if (onUndo && byId('mjrToastUndo')) {
       byId('mjrToastUndo').onclick = function () {
         onUndo();
         box.classList.add('hidden');
+        box.style.display = 'none';
         if (undoTimer) clearTimeout(undoTimer);
       };
     }
-    undoTimer = setTimeout(function () { box.classList.add('hidden'); }, 8000);
+    undoTimer = setTimeout(function () {
+      box.classList.add('hidden');
+      box.style.display = 'none';
+    }, 8000);
   }
 
   function getFollowUpBadge(buyer) {
@@ -248,7 +269,7 @@
       var parts = [];
       if (saleP > 0) parts.push('Jual: ' + rp(saleP));
       if (rentP > 0) parts.push('Sewa: ' + rp(rentP) + '/thn');
-      return parts.length ? parts.join(' • ') : rp(0);
+      return parts.length ? parts.join(' - ') : rp(0);
     }
     if (st === 'Sewa') return rp(rentP > 0 ? rentP : saleP) + (rentP > 0 ? '/thn' : '');
     return rp(saleP > 0 ? saleP : rentP);
@@ -265,7 +286,7 @@
         (items.length ? items.map(function (d) {
           return "<div class='card' style='padding:10px;margin-bottom:8px;'>" +
             "<div style='font-weight:700;font-size:13px;'>" + esc(d.title) + '</div>' +
-            "<div style='font-size:12px;color:#047857;margin-top:2px;'>" + rp(d.value) + ' • Komisi ' + esc(d.commissionPct || 0) + '%</div>' +
+            "<div style='font-size:12px;color:#047857;margin-top:2px;'>" + rp(d.value) + ' - Komisi ' + esc(d.commissionPct || 0) + '%</div>' +
             "<div class='act-group' style='margin-top:8px;'>" +
               "<button type='button' class='btn-sm btn-edit' data-edit-deal='" + esc(d.id) + "'>Edit</button>" +
               "<button type='button' class='btn-sm btn-del' data-del-deal='" + esc(d.id) + "'>Hapus</button>" +
@@ -279,7 +300,7 @@
     var sumBox = byId('mmSummaryCard');
     var resBox = byId('mmResultsBox');
     if (!sumBox || !resBox) return;
-    sumBox.innerHTML = '<b>Matchmaker Aktif</b> — ' + db.buyers.length + ' Leads &bull; ' + db.properties.length + ' Unit.';
+    sumBox.innerHTML = '<b>Matchmaker Aktif</b> - ' + db.buyers.length + ' Leads &bull; ' + db.properties.length + ' Unit.';
     resBox.innerHTML = db.buyers.map(function (b) {
       var matches = db.properties.filter(function (p) {
         if ((p.availability || 'Tersedia') !== 'Tersedia') return false;
@@ -287,9 +308,9 @@
         if (b.budget > 0 && Number(p.price || 0) > Number(b.budget) * 1.15) return false;
         return true;
       });
-      return "<div class='card'><b>" + esc(b.name) + '</b> (' + esc(b.propertyType || 'Rumah') + ' • Budget ' + rp(b.budget) + ')' +
+      return "<div class='card'><b>" + esc(b.name) + '</b> (' + esc(b.propertyType || 'Rumah') + ' - Budget ' + rp(b.budget) + ')' +
         "<div style='font-size:12px;color:#475569;margin-top:6px;'>" +
-        (matches.length ? matches.slice(0, 6).map(function (m) { return '• ' + esc(m.title) + ' (' + formatPropPriceSummary(m) + ')'; }).join('<br>') : 'Belum ada unit cocok.') +
+        (matches.length ? matches.slice(0, 6).map(function (m) { return '- ' + esc(m.title) + ' (' + formatPropPriceSummary(m) + ')'; }).join('<br>') : 'Belum ada unit cocok.') +
         '</div></div>';
     }).join('');
   }
@@ -357,7 +378,7 @@
       setHtml('buBox', buProps.length ? buProps.slice(0, 8).map(function (p) {
         return "<div style='padding:8px;border:1px solid #fecaca;background:#fef2f2;border-radius:8px;margin-bottom:6px;'>" +
           "<div style='font-weight:700;font-size:13px;color:#991b1b;'>" + esc(p.title) + '</div>' +
-          "<div style='font-size:12px;color:#7f1d1d;'>" + esc(p.city || '-') + ' • ' + formatPropPriceSummary(p) + '</div></div>';
+          "<div style='font-size:12px;color:#7f1d1d;'>" + esc(p.city || '-') + ' - ' + formatPropPriceSummary(p) + '</div></div>';
       }).join('') : "<div style='color:#94a3b8;font-size:13px;'>Belum ada unit berlabel BU.</div>");
     }
 
@@ -505,7 +526,7 @@
         "<div class='field'><label>Area / Kota Incaran</label><input name='preferredCity' value='" + esc(b.preferredCity || '') + "' /></div>" +
         "<div class='field'><label>Budget (Rp)</label><input name='budget' class='price-input' value='" + esc(formatThousands(b.budget || 0)) + "' /></div>" +
         "<div class='field'><label>Status</label><select name='status'>" + optHtml(['Baru', 'Dihubungi', 'Survei', 'Negosiasi', 'Deal', 'No Respon', 'Batal'], b.status || 'Baru') + '</select></div>' +
-        "<div class='field'><label>Status Kecocokan Unit</label><select name='matchStatus'>" + optHtml(['Menunggu Listing Cocok', 'Sudah Ada Unit Cocok', 'Siap Survei', 'Perlu Revisi Budget/Area'], b.matchStatus || 'Menunggu Listing Cocok') + '</select></div>" +
+        "<div class='field'><label>Status Kecocokan Unit</label><select name='matchStatus'>" + optHtml(['Menunggu Listing Cocok', 'Sudah Ada Unit Cocok', 'Siap Survei', 'Perlu Revisi Budget/Area'], b.matchStatus || 'Menunggu Listing Cocok') + '</select></div>' +
         "<div class='field'><label>Tanggal FU Berikutnya</label><input name='followUpDate' type='date' value='" + esc(b.followUpDate || '') + "' /></div>" +
         "<div class='field'><label>Task / Rencana FU</label><input name='nextTask' value='" + esc(b.nextTask || '') + "' /></div>" +
         "<div class='field'><label>Catatan / Kriteria</label><textarea name='need' rows='2'>" + esc(b.need || '') + '</textarea></div>' +
@@ -853,6 +874,24 @@
     var tpBtn = target.closest('[data-touchpoint-buyer]');
     if (tpBtn) { openTouchpointModal(tpBtn.getAttribute('data-touchpoint-buyer')); return; }
 
+    var rekapBtn = target.closest('#togglePropSummaryBtn');
+    if (rekapBtn) {
+      var panel = byId('propSummaryPanel');
+      if (panel) {
+        var show = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !show);
+        rekapBtn.setAttribute('aria-expanded', String(show));
+        if (show) {
+          var counts = {};
+          db.properties.forEach(function (p) { var k = p.type || 'Lainnya'; counts[k] = (counts[k] || 0) + 1; });
+          panel.innerHTML = Object.keys(counts).map(function (k) {
+            return "<span class='mjr-badge mjr-badge-ok' style='margin-right:6px;'>" + esc(k) + ': ' + counts[k] + '</span>';
+          }).join('') || 'Belum ada unit.';
+        }
+      }
+      return;
+    }
+
     if (target.id === 'clearLeadFilter') {
       ['fLeadFu', 'fLeadStatus', 'fLeadMatch', 'fLeadType', 'fLeadArea'].forEach(function (fid) {
         var el = byId(fid); if (el) el.value = '';
@@ -928,23 +967,6 @@
 
   var refreshMatchBtn = byId('refreshMatchBtn');
   if (refreshMatchBtn) refreshMatchBtn.addEventListener('click', renderMatchmakerTab);
-
-  var togglePropSummaryBtn = byId('togglePropSummaryBtn');
-  if (togglePropSummaryBtn) {
-    togglePropSummaryBtn.addEventListener('click', function () {
-      var panel = byId('propSummaryPanel');
-      if (!panel) return;
-      var isHidden = panel.classList.toggle('hidden');
-      togglePropSummaryBtn.setAttribute('aria-expanded', String(!isHidden));
-      if (!isHidden) {
-        var counts = {};
-        db.properties.forEach(function (p) { var k = p.type || 'Lainnya'; counts[k] = (counts[k] || 0) + 1; });
-        panel.innerHTML = Object.keys(counts).map(function (k) {
-          return "<span class='mjr-badge mjr-badge-ok' style='margin-right:6px;'>" + esc(k) + ': ' + counts[k] + '</span>';
-        }).join('') || 'Belum ada unit.';
-      }
-    });
-  }
 
   ['fLeadFu', 'fLeadStatus', 'fLeadMatch', 'fLeadType', 'fLeadArea', 'fPropType', 'fPropStatus', 'fPropUrgency', 'fPropAvail', 'fPropMaxPrice'].forEach(function (id) {
     var el = byId(id);
@@ -1027,27 +1049,27 @@
       if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
       firestoreDb = firebase.firestore();
       firebase.auth().onAuthStateChanged(function (user) {
-        var overlay = byId('authOverlay');
         if (user) {
           cloudUser = user;
           localOnlyMode = false;
           try { window.sessionStorage.removeItem(LOCAL_ONLY_KEY); } catch (e) {}
-          if (overlay) overlay.classList.add('hidden');
+          hideAuthOverlay();
           startCloudListener();
         } else {
           cloudUser = null;
           cloudEnabled = false;
           if (cloudUnsub) { cloudUnsub(); cloudUnsub = null; }
-          if (!localOnlyMode && overlay) overlay.classList.remove('hidden');
+          if (!localOnlyMode) showAuthOverlay();
+          else hideAuthOverlay();
         }
       });
     } else {
       localOnlyMode = true;
-      var ov = byId('authOverlay'); if (ov) ov.classList.add('hidden');
+      hideAuthOverlay();
     }
   } catch (e) {
     localOnlyMode = true;
-    var ov2 = byId('authOverlay'); if (ov2) ov2.classList.add('hidden');
+    hideAuthOverlay();
   }
 
   var offlineBtn = byId('offlineLocalBtn');
@@ -1055,7 +1077,7 @@
     offlineBtn.addEventListener('click', function () {
       localOnlyMode = true;
       try { window.sessionStorage.setItem(LOCAL_ONLY_KEY, '1'); } catch (e) {}
-      var overlay = byId('authOverlay'); if (overlay) overlay.classList.add('hidden');
+      hideAuthOverlay();
     });
   }
 
@@ -1065,7 +1087,7 @@
       localOnlyMode = false;
       try { window.sessionStorage.removeItem(LOCAL_ONLY_KEY); } catch (e) {}
       if (cloudUser && window.firebase && firebase.auth) firebase.auth().signOut();
-      var overlay = byId('authOverlay'); if (overlay) overlay.classList.remove('hidden');
+      showAuthOverlay();
     });
   }
 
