@@ -1,6 +1,6 @@
 // ============================================================
 // MJR MATCHMAKER ENHANCEMENTS (STANDALONE VERSION)
-// Finansial KPR + MLS Data Quality + Refresh Feedback
+// Finansial KPR + MLS Data Quality + DOM Freshness + Refresh Feedback
 // ============================================================
 (function () {
   var KPR_CONFIG = {
@@ -123,6 +123,68 @@
     return { pct: pct, okCount: okCount, total: checks.length, missing: missing };
   }
 
+  function getListingFreshness(p) {
+    if (!p || typeof p !== 'object') {
+      return { label: 'Update tdk tercatat', days: null, color: '#64748b', bg: '#f1f5f9' };
+    }
+
+    var raw =
+      p.updatedAt ||
+      p.lastUpdated ||
+      p.updated_at ||
+      p.tglUpdate ||
+      p.listedAt ||
+      p.tanggalInput ||
+      p.createdAt ||
+      p.created_at ||
+      p.date ||
+      p.timestamp;
+
+    var ts = NaN;
+    if (typeof raw === 'number') {
+      ts = raw < 1e12 ? raw * 1000 : raw;
+    } else if (raw && typeof raw === 'object' && typeof raw.seconds === 'number') {
+      ts = raw.seconds * 1000;
+    } else if (typeof raw === 'string' && raw.trim()) {
+      var parsed = Date.parse(raw.trim());
+      if (!isNaN(parsed)) ts = parsed;
+    }
+
+    if (isNaN(ts)) {
+      return { label: 'Update tdk tercatat', days: null, color: '#64748b', bg: '#f1f5f9' };
+    }
+
+    var diffDays = Math.max(0, Math.floor((Date.now() - ts) / 86400000));
+    var dateStr = new Date(ts).toLocaleDateString('id-ID', {
+      day: '2-digit',
+      month: 'short',
+      year: '2-digit'
+    });
+
+    if (diffDays <= 14) {
+      return {
+        label: 'Fresh · ' + diffDays + ' hr (' + dateStr + ')',
+        days: diffDays,
+        color: '#059669',
+        bg: '#ecfdf5'
+      };
+    }
+    if (diffDays <= 45) {
+      return {
+        label: 'DOM ' + diffDays + ' hr (' + dateStr + ')',
+        days: diffDays,
+        color: '#d97706',
+        bg: '#fffbeb'
+      };
+    }
+    return {
+      label: 'Perlu cek · ' + diffDays + ' hr (' + dateStr + ')',
+      days: diffDays,
+      color: '#dc2626',
+      bg: '#fef2f2'
+    };
+  }
+
   function decorateMatchmakerCards() {
     var resBox = document.getElementById('mmResultsBox');
     var modeSel = document.getElementById('mmMode');
@@ -130,12 +192,11 @@
     if (!resBox || !modeSel || !targetSel) return;
 
     var db = getDb();
-    var mode = modeSel.value;
-    var cards = resBox.querySelectorAll('.match-item');
-    if (!cards.length) return;
-
     var buyers = Array.isArray(db.buyers) ? db.buyers : [];
     var props = Array.isArray(db.properties) ? db.properties : [];
+
+    var cards = resBox.querySelectorAll('.match-item');
+    if (!cards.length) return;
 
     cards.forEach(function (card) {
       if (card.querySelector('.mjr-ext-box')) return;
@@ -152,6 +213,12 @@
       var q = getMlsDataQuality(p, isLandOnly);
       var qColor = q.pct >= 85 ? '#059669' : (q.pct >= 65 ? '#d97706' : '#dc2626');
 
+      var fresh = getListingFreshness(p);
+      var freshHtml =
+        "<span style='background:" + fresh.bg + ";color:" + fresh.color +
+        ";padding:2px 6px;border-radius:999px;font-weight:700;font-size:10px;white-space:nowrap;'>" +
+        esc(fresh.label) + '</span>';
+
       var finHtml = '';
       var targetPrice = (b && b.seekMode === 'Sewa')
         ? Number(p.rentPrice || p.price || 0)
@@ -164,9 +231,9 @@
       if (b && Number(b.budget || 0) > 0 && targetPrice > 0) {
         var diff = targetPrice - Number(b.budget);
         var diffLabel = diff <= 0
-  ? "<span style='color:#059669;font-weight:700;'>Hemat " + formatShortRp(Math.abs(diff)).replace(/^[+-]\s*/, '') + '</span>'
-  : "<span style='color:#d97706;font-weight:700;'>" + formatShortRp(diff) + ' di atas budget</span>';
-        finHtml += '<div> Selisih vs Budget: ' + diffLabel + '</div>';
+          ? "<span style='color:#059669;font-weight:700;'>Hemat " + formatShortRp(Math.abs(diff)).replace(/^[+-]\s*/, '') + '</span>'
+          : "<span style='color:#d97706;font-weight:700;'>" + formatShortRp(diff) + ' di atas budget</span>';
+        finHtml += '<div>Selisih vs Budget: ' + diffLabel + '</div>';
       }
 
       var ext = document.createElement('div');
@@ -174,7 +241,10 @@
       ext.style.cssText = 'margin-top:7px;padding:7px 9px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:11px;color:#334155;';
       ext.innerHTML =
         "<div style='display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;'>" +
-          "<span>Kelengkapan Data: <b style='color:" + qColor + ";'>" + q.pct + '% (' + q.okCount + '/' + q.total + ')</b></span>' +
+          "<div style='display:flex;align-items:center;gap:6px;flex-wrap:wrap;'>" +
+            "<span>Kelengkapan Data: <b style='color:" + qColor + ";'>" + q.pct + '% (' + q.okCount + '/' + q.total + ')</b></span>' +
+            freshHtml +
+          '</div>' +
           (q.missing.length ? "<span style='color:#b45309;'>Kurang: " + esc(q.missing.join(', ')) + '</span>' : "<span style='color:#059669;font-weight:700;'>Data Lengkap</span>") +
         '</div>' +
         (finHtml ? "<div style='margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1;'>" + finHtml + '</div>' : '');
