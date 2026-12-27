@@ -275,7 +275,6 @@
         return changed;
       }
 
-
       var qText = '';
       var dragId = null;
       var currentSettingMenu = 'owner';
@@ -1053,7 +1052,6 @@
         }
       }
 
-      
       var propSummaryOpen = false;
       var togglePropSummaryBtn = document.getElementById('togglePropSummaryBtn');
       if (togglePropSummaryBtn) {
@@ -1409,7 +1407,7 @@
                 return chips.length ? "<div style='margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;'>" + chips.map(function (c) { return "<span class='tag tag-blue' style='margin-top:0;margin-right:0;'>" + esc(c) + '</span>'; }).join('') + '</div>' : '';
               })() +
               (hasField('property', 'specs') && p.specs ? "<div style='font-size:12px;color:#475569;margin-top:8px;white-space:pre-line;line-height:1.45;'>" + esc(p.specs) + '</div>' : '') +
-              (p.catalogUrl ? "<div style='margin-top:6px;'><a href='" + esc(p.catalogUrl) + "' target='_blank' rel='noopener' style='font-size:11px;font-weight:700;color:#047857;text-decoration:underline;'>Buka di Katalog Web</a></div>" : '') +
+              (p.catalogUrl ? "<div style='margin-top:6px;'><a href='" + esc(p.catalogUrl) + "' target='_blank' rel='noopener' style='font-size:11px;font-weight:700;color:#047857;text-decoration:underline;'>Buka di Katalog Web</a></div>' : '') +
               customHtml +
             '</div>' +
             "<div style='margin-top:12px;padding-top:10px;border-top:1px solid #f1f5f9;'>" +
@@ -1511,6 +1509,7 @@
             customCells +
             "<td><div class='act-group'>" +
               "<button type='button' class='btn-sm btn-edit' data-done-fu='" + b.id + "'>Selesai FU</button>" +
+              "<button type='button' class='btn-sm' data-touchpoint-buyer='" + b.id + "'>Log Kontak</button>" +
               "<button type='button' class='btn-sm btn-match' data-match-buyer='" + b.id + "'>Cocokkan Unit</button>" +
               "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(b.phone, 'Halo ' + b.name) + "'>WA</a>" +
               "<button type='button' class='btn-sm btn-edit' data-edit-buyer='" + b.id + "'>Edit</button>" +
@@ -2609,7 +2608,7 @@
             "<div class='field'><label>Status Kecocokan Unit</label>" +
               "<select name='matchStatus'>" + opts(['Menunggu Listing Cocok', 'Sudah Ada Unit Cocok', 'Siap Survei', 'Perlu Revisi Budget/Area'], b.matchStatus || 'Menunggu Listing Cocok') + '</select></div>' +
             "<div class='field'><label>Task / Rencana Follow Up Berikutnya</label>" +
-              "<input name='nextTask' type='text' value='" + esc(b.nextTask || '') + "' placeholder='Contoh: Kirim rincian KPR / Konfirmasi survei / Cari listing baru' /></div>" +
+              "<input name='nextTask' type='text' value='" + esc(b.nextTask || '') + "' placeholder='Contoh: Kirim rincian KPR / Konfirmasi survei / Cari listing baru' /></div>' +
             "<div class='field'><label>Tanggal Target Task Berikutnya</label>" +
               "<input name='followUpDate' type='date' value='" + esc(defaultNextDate) + "' /></div>" +
             "<button type='submit' class='btn-primary' style='width:100%;'>Simpan &amp; Perbarui Jadwal</button>" +
@@ -2875,7 +2874,6 @@
         }
       });
 
-
       document.addEventListener('change', function (e) {
         var chk = e.target.closest('[data-deal-chk]');
         if (!chk) return;
@@ -2891,7 +2889,7 @@
         saveDb();
       });
 
-            ['mmMode', 'mmTargetSelect', 'mmMinScore', 'mmBuOnly', 'mmStrict'].forEach(function (id) {
+      ['mmMode', 'mmTargetSelect', 'mmMinScore', 'mmBuOnly', 'mmStrict'].forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;
         el.addEventListener('change', function () {
@@ -3323,9 +3321,6 @@
         }).catch(function () {});
       }
 
-
-
-
       function openTouchpointModal(buyerId) {
         var b = db.buyers.find(function (x) { return x.id === buyerId; });
         if (!b) return;
@@ -3399,7 +3394,6 @@
 
         bg.classList.remove('hidden');
       }
-
 
       function renderSourceAttributionHtml() {
         var sources = ['Instagram', 'Facebook', 'Rumah123', 'Pin Home', 'TikTok', 'Threads', 'FSBO'];
