@@ -49,6 +49,10 @@
       { key: 'district', label: 'Kecamatan', type: 'text', required: false, system: true },
       { key: 'price', label: 'Harga Jual (Rp)', type: 'price', required: false, system: true },
       { key: 'rentPrice', label: 'Harga Sewa / Tahun (Rp)', type: 'price', required: false, system: true },
+      { key: 'marketStatus', label: 'Status Pasar', type: 'select', options: ['Primary', 'Secondary'], required: false, system: true },
+      { key: 'furnishing', label: 'Furnishing', type: 'select', options: ['Unfurnished', 'Semi Furnished', 'Full Furnished'], required: false, system: true },
+      { key: 'sourceType', label: 'Sumber Listing', type: 'select', options: ['Listing Sendiri', 'Co-Broke Internal', 'Co-Broke Eksternal'], required: false, system: true },
+      { key: 'coAgentName', label: 'Nama Agent Co-Broke', type: 'text', required: false, system: true },
       { key: 'specs', label: 'Spesifikasi Lengkap', type: 'textarea', required: false, system: true },
       { key: 'ownerId', label: 'Pemilik Properti', type: 'owner_select', required: false, system: true }
     ],
@@ -56,7 +60,10 @@
       { key: 'title', label: 'Nama Transaksi', type: 'text', required: true, system: true },
       { key: 'value', label: 'Nilai Deal (Rp)', type: 'price', required: true, system: true },
       { key: 'commissionPct', label: 'Komisi (%)', type: 'number', required: true, system: true },
-      { key: 'stage', label: 'Tahap Pipeline', type: 'select', options: ['Prospek Baru', 'Survei Lokasi', 'Negosiasi / NUP', 'Proses KPR / Akad', 'Closing'], required: true, system: true }
+      { key: 'stage', label: 'Tahap Pipeline', type: 'select', options: ['Prospek Baru', 'Survei Lokasi', 'Negosiasi / NUP', 'Proses KPR / Akad', 'Closing'], required: true, system: true },
+      { key: 'coBrokeMode', label: 'Skema Co-Broke', type: 'select', options: ['Solo Listing', 'Co-Broke Internal', 'Co-Broke Eksternal'], required: false, system: true },
+      { key: 'coBrokePartner', label: 'Partner Co-Broke', type: 'text', required: false, system: true },
+      { key: 'notes', label: 'Catatan Transaksi', type: 'textarea', required: false, system: true }
     ]
   };
 
@@ -98,6 +105,11 @@
       if (parsed && typeof parsed === 'object') {
         db = Object.assign(JSON.parse(JSON.stringify(initData)), parsed);
         if (!db.schemas || typeof db.schemas !== 'object') db.schemas = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));
+        ['owner', 'buyer', 'property', 'deal'].forEach(function (t) {
+          if (!Array.isArray(db.schemas[t]) || !db.schemas[t].length) {
+            db.schemas[t] = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS[t]));
+          }
+        });
       }
     }
   } catch (err) {}
@@ -111,6 +123,12 @@
       return arr.filter(function (x) { return x && typeof x === 'object'; });
     }
     ['owners', 'coAgents', 'buyers', 'properties', 'deals', 'activities'].forEach(function (k) { db[k] = toList(db[k]); });
+    if (!db.schemas || typeof db.schemas !== 'object') db.schemas = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS));
+    ['owner', 'buyer', 'property', 'deal'].forEach(function (t) {
+      if (!Array.isArray(db.schemas[t]) || !db.schemas[t].length) {
+        db.schemas[t] = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS[t]));
+      }
+    });
     window.state = db;
     window.appState = db;
   }
@@ -135,6 +153,11 @@
   function parsePrice(val) {
     var digits = String(val || '').replace(/[^0-9]/g, '');
     return digits ? Number(digits) : 0;
+  }
+
+  function slugKey(label) {
+    var s = String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    return 'cf_' + (s || 'field') + '_' + Date.now().toString(36);
   }
 
   function normalizeWaPhone(phone) {
@@ -287,6 +310,7 @@
           return "<div class='card' style='padding:10px;margin-bottom:8px;'>" +
             "<div style='font-weight:700;font-size:13px;'>" + esc(d.title) + '</div>' +
             "<div style='font-size:12px;color:#047857;margin-top:2px;'>" + rp(d.value) + ' - Komisi ' + esc(d.commissionPct || 0) + '%</div>' +
+            (d.coBrokePartner ? "<div style='font-size:11px;color:#64748b;margin-top:2px;'>Co-Broke: " + esc(d.coBrokePartner) + '</div>' : '') +
             "<div class='act-group' style='margin-top:8px;'>" +
               "<button type='button' class='btn-sm btn-edit' data-edit-deal='" + esc(d.id) + "'>Edit</button>" +
               "<button type='button' class='btn-sm btn-del' data-del-deal='" + esc(d.id) + "'>Hapus</button>" +
@@ -316,24 +340,42 @@
   }
 
   function renderSettings() {
+    var titleEl = byId('settingsTitle');
+    if (titleEl) {
+      var mapTitle = {
+        buyer: 'Pengaturan Field - Leads',
+        property: 'Pengaturan Field - Inventaris Property',
+        owner: 'Pengaturan Field - Pemilik Property',
+        deal: 'Pengaturan Field - Pipeline Transaksi'
+      };
+      titleEl.textContent = mapTitle[activeSettingsMenu] || 'Pengaturan Field';
+    }
+
     var body = byId('settingsBody');
     if (body) {
       var fields = (db.schemas && db.schemas[activeSettingsMenu]) || [];
-      body.innerHTML = fields.map(function (f) {
+      body.innerHTML = fields.map(function (f, i) {
+        var delBtn = f.system
+          ? "<span style='color:#94a3b8;font-size:12px;'>Sistem</span>"
+          : "<button type='button' class='btn-sm btn-del' data-del-field='" + esc(f.key) + "'>Hapus</button>";
         return '<tr>' +
-          "<td style='text-align:center;'>&#8942;&#8942;</td>" +
-          '<td><b>' + esc(f.label) + '</b></td>' +
+          "<td style='text-align:center;'>" + (i + 1) + '</td>' +
+          '<td><b>' + esc(f.label) + "</b><div style='font-size:11px;color:#64748b;'>" + esc(f.key) + '</div></td>' +
           '<td>' + esc(f.type) + '</td>' +
           '<td>' + esc((f.options || []).join(', ') || '-') + '</td>' +
           '<td>' + (f.required ? 'Ya' : 'Tidak') + '</td>' +
           '<td>' + (f.system ? 'Sistem' : 'Custom') + '</td>' +
-          '<td>-</td></tr>';
+          "<td><div class='act-group'>" +
+            "<button type='button' class='btn-sm btn-edit' data-edit-field='" + esc(f.key) + "'>Edit</button>" +
+            delBtn +
+          '</div></td></tr>';
       }).join('');
     }
     var coBody = byId('coAgentsBody');
     if (coBody) {
       coBody.innerHTML = db.coAgents.length ? db.coAgents.map(function (c) {
-        return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.phone) + '</td><td>' + esc(c.area || '-') + '</td><td>' + esc(c.notes || '-') + '</td><td>-</td></tr>';
+        return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.phone) + '</td><td>' + esc(c.area || '-') + '</td><td>' + esc(c.notes || '-') + '</td>' +
+          "<td><div class='act-group'><button type='button' class='btn-sm btn-edit' data-edit-coagent='" + esc(c.id) + "'>Edit</button><button type='button' class='btn-sm btn-del' data-del-coagent='" + esc(c.id) + "'>Hapus</button></div></td></tr>";
       }).join('') : "<tr><td colspan='5' style='color:#64748b;'>Belum ada agent rekanan.</td></tr>";
     }
   }
@@ -439,6 +481,11 @@
       var fStatus = getVal('fPropStatus');
       var fUrg = getVal('fPropUrgency');
       var fAvail = getVal('fPropAvail');
+      var fMarket = getVal('fPropMarket');
+      var fFurnish = getVal('fPropFurnish');
+      var fSource = getVal('fPropSource');
+      var fCity = getVal('fPropCity').trim().toLowerCase();
+      var fDistrict = getVal('fPropDistrict').trim().toLowerCase();
       var fMax = parsePrice(getVal('fPropMaxPrice'));
 
       var filteredProps = db.properties.filter(function (p) {
@@ -447,6 +494,11 @@
         if (fStatus && p.propertyStatus !== fStatus) return false;
         if (fUrg && p.urgency !== fUrg) return false;
         if (fAvail && (p.availability || 'Tersedia') !== fAvail) return false;
+        if (fMarket && (p.marketStatus || '') !== fMarket) return false;
+        if (fFurnish && (p.furnishing || '') !== fFurnish) return false;
+        if (fSource && (p.sourceType || '') !== fSource) return false;
+        if (fCity && String(p.city || '').toLowerCase().indexOf(fCity) === -1) return false;
+        if (fDistrict && String(p.district || '').toLowerCase().indexOf(fDistrict) === -1) return false;
         if (fMax > 0 && Number(p.price || 0) > fMax) return false;
         return true;
       });
@@ -499,9 +551,58 @@
   }
 
   function optHtml(arr, val) {
-    return arr.map(function (o) {
+    return (arr || []).map(function (o) {
       return "<option value='" + esc(o) + "'" + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>';
     }).join('');
+  }
+
+  function renderSchemaField(f, record, idx) {
+    var key = f.key;
+    var val = record[key];
+    var req = f.required ? ' required' : '';
+    var label = esc(f.label);
+    if (f.type === 'owner_select') {
+      var opts = "<option value=''>-- Pilih Pemilik --</option>" + db.owners.map(function (o) {
+        return "<option value='" + esc(o.id) + "'" + (o.id === val ? ' selected' : '') + '>' + esc(o.name) + '</option>';
+      }).join('');
+      return "<div class='field'><label>" + label + "</label><select name='" + esc(key) + "'" + req + '>' + opts + '</select></div>';
+    }
+    if (f.type === 'select') {
+      var optsList = Array.isArray(f.options) && f.options.length ? f.options : (val ? [val] : ['']);
+      return "<div class='field'><label>" + label + "</label><select name='" + esc(key) + "'" + req + '>' + optHtml(optsList, val || optsList[0]) + '</select></div>';
+    }
+    if (f.type === 'textarea') {
+      return "<div class='field'><label>" + label + "</label><textarea name='" + esc(key) + "' rows='2'" + req + '>' + esc(val || '') + '</textarea></div>';
+    }
+    if (f.type === 'price') {
+      return "<div class='field'><label>" + label + "</label><input name='" + esc(key) + "' class='price-input' value='" + esc(formatThousands(val || 0)) + "'" + req + ' /></div>';
+    }
+    if (f.type === 'number') {
+      return "<div class='field'><label>" + label + "</label><input name='" + esc(key) + "' type='number' step='0.1' value='" + esc(val !== undefined && val !== null ? val : '') + "'" + req + ' /></div>';
+    }
+    if (f.type === 'date') {
+      return "<div class='field'><label>" + label + "</label><input name='" + esc(key) + "' type='date' value='" + esc(val || '') + "'" + req + ' /></div>';
+    }
+    return "<div class='field'><label>" + label + "</label><input name='" + esc(key) + "' value='" + esc(val || '') + "'" + req + ' /></div>';
+  }
+
+  function collectSchemaValues(schema, formData, baseObj) {
+    var out = Object.assign({}, baseObj);
+    (schema || []).forEach(function (f) {
+      var raw = formData.get(f.key);
+      if (raw === null || raw === undefined) return;
+      if (f.type === 'price') out[f.key] = parsePrice(raw);
+      else if (f.type === 'number') out[f.key] = raw === '' ? 0 : Number(raw);
+      else out[f.key] = String(raw).trim();
+    });
+    return out;
+  }
+
+  function attachPriceFormat(form) {
+    if (!form) return;
+    form.querySelectorAll('.price-input').forEach(function (inp) {
+      inp.addEventListener('input', function () { this.value = formatThousands(this.value); });
+    });
   }
 
   function openBuyerModal(buyerId) {
@@ -516,44 +617,17 @@
     if (!t || !wrap) return;
     t.textContent = existing ? 'Edit Leads - ' + b.name : 'Tambah Leads Baru';
 
-    wrap.innerHTML =
-      "<form id='buyerEditForm'>" +
-        "<div class='field'><label>Nama Leads</label><input name='name' required value='" + esc(b.name) + "' /></div>" +
-        "<div class='field'><label>No. WA</label><input name='phone' required value='" + esc(b.phone) + "' /></div>" +
-        "<div class='field'><label>Asal Lead</label><select name='leadSource'>" + optHtml(['Instagram', 'Facebook', 'Rumah123', 'Pin Home', 'TikTok', 'Threads', 'FSBO'], b.leadSource) + '</select></div>' +
-        "<div class='field'><label>Cari</label><select name='seekMode'>" + optHtml(['Beli', 'Sewa'], b.seekMode || 'Beli') + '</select></div>' +
-        "<div class='field'><label>Tipe Properti</label><select name='propertyType'>" + optHtml(['Rumah', 'Rumah Kost', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'], b.propertyType || 'Rumah') + '</select></div>' +
-        "<div class='field'><label>Area / Kota Incaran</label><input name='preferredCity' value='" + esc(b.preferredCity || '') + "' /></div>" +
-        "<div class='field'><label>Budget (Rp)</label><input name='budget' class='price-input' value='" + esc(formatThousands(b.budget || 0)) + "' /></div>" +
-        "<div class='field'><label>Status</label><select name='status'>" + optHtml(['Baru', 'Dihubungi', 'Survei', 'Negosiasi', 'Deal', 'No Respon', 'Batal'], b.status || 'Baru') + '</select></div>' +
-        "<div class='field'><label>Status Kecocokan Unit</label><select name='matchStatus'>" + optHtml(['Menunggu Listing Cocok', 'Sudah Ada Unit Cocok', 'Siap Survei', 'Perlu Revisi Budget/Area'], b.matchStatus || 'Menunggu Listing Cocok') + '</select></div>' +
-        "<div class='field'><label>Tanggal FU Berikutnya</label><input name='followUpDate' type='date' value='" + esc(b.followUpDate || '') + "' /></div>" +
-        "<div class='field'><label>Task / Rencana FU</label><input name='nextTask' value='" + esc(b.nextTask || '') + "' /></div>" +
-        "<div class='field'><label>Catatan / Kriteria</label><textarea name='need' rows='2'>" + esc(b.need || '') + '</textarea></div>' +
-        "<button type='submit' class='btn-primary' style='width:100%;'>Simpan Leads</button>" +
-      '</form>';
+    var schema = db.schemas.buyer || DEFAULT_SCHEMAS.buyer;
+    wrap.innerHTML = "<form id='buyerEditForm'>" +
+      schema.map(function (f, i) { return renderSchemaField(f, b, i); }).join('') +
+      "<button type='submit' class='btn-primary' style='width:100%;'>Simpan Leads</button></form>";
 
     var form = byId('buyerEditForm');
+    attachPriceFormat(form);
     if (form) {
-      var priceInp = form.querySelector('.price-input');
-      if (priceInp) priceInp.addEventListener('input', function () { this.value = formatThousands(this.value); });
       form.onsubmit = function (e) {
         e.preventDefault();
-        var fd = new FormData(form);
-        var updated = Object.assign({}, b, {
-          name: String(fd.get('name') || '').trim(),
-          phone: String(fd.get('phone') || '').trim(),
-          leadSource: String(fd.get('leadSource') || 'Instagram'),
-          seekMode: String(fd.get('seekMode') || 'Beli'),
-          propertyType: String(fd.get('propertyType') || 'Rumah'),
-          preferredCity: String(fd.get('preferredCity') || '').trim(),
-          budget: parsePrice(fd.get('budget')),
-          status: String(fd.get('status') || 'Baru'),
-          matchStatus: String(fd.get('matchStatus') || 'Menunggu Listing Cocok'),
-          followUpDate: String(fd.get('followUpDate') || ''),
-          nextTask: String(fd.get('nextTask') || '').trim(),
-          need: String(fd.get('need') || '').trim()
-        });
+        var updated = collectSchemaValues(schema, new FormData(form), b);
         if (existing) {
           var idx = db.buyers.findIndex(function (x) { return String(x.id) === String(buyerId); });
           if (idx !== -1) db.buyers[idx] = updated;
@@ -575,51 +649,24 @@
     var p = existing || {
       id: 'p_' + Date.now(), title: '', type: 'Rumah', propertyStatus: 'Jual',
       urgency: 'Harga Pasar', availability: 'Tersedia', city: 'Kota Malang', district: '',
-      price: 0, rentPrice: 0, specs: '', ownerId: ''
+      price: 0, rentPrice: 0, marketStatus: 'Secondary', furnishing: 'Unfurnished',
+      sourceType: 'Listing Sendiri', coAgentName: '', specs: '', ownerId: ''
     };
     var t = byId('modalTitle'), wrap = byId('modalBodyWrap');
     if (!t || !wrap) return;
     t.textContent = existing ? 'Edit Properti - ' + p.title : 'Tambah Properti Baru';
 
-    var ownerOpts = "<option value=''>-- Pilih Pemilik --</option>" + db.owners.map(function (o) {
-      return "<option value='" + esc(o.id) + "'" + (o.id === p.ownerId ? ' selected' : '') + '>' + esc(o.name) + '</option>';
-    }).join('');
-
-    wrap.innerHTML =
-      "<form id='propEditForm'>" +
-        "<div class='field'><label>Judul Properti</label><input name='title' required value='" + esc(p.title) + "' /></div>" +
-        "<div class='field'><label>Tipe Properti</label><select name='type'>" + optHtml(['Rumah', 'Rumah Kost', 'Ruko', 'Tanah', 'Apartemen', 'Gudang', 'Hotel'], p.type || 'Rumah') + '</select></div>' +
-        "<div class='field'><label>Status</label><select name='propertyStatus'>" + optHtml(['Jual', 'Sewa', 'Jual & Sewa'], p.propertyStatus || 'Jual') + '</select></div>' +
-        "<div class='field'><label>Urgensi</label><select name='urgency'>" + optHtml(['Butuh Cepat (BU)', 'Harga Pasar', 'Overprice'], p.urgency || 'Harga Pasar') + '</select></div>' +
-        "<div class='field'><label>Kota / Kabupaten</label><input name='city' value='" + esc(p.city || '') + "' /></div>" +
-        "<div class='field'><label>Kecamatan</label><input name='district' value='" + esc(p.district || '') + "' /></div>" +
-        "<div class='field'><label>Harga Jual (Rp)</label><input name='price' class='price-input' value='" + esc(formatThousands(p.price || 0)) + "' /></div>" +
-        "<div class='field'><label>Harga Sewa / Tahun (Rp)</label><input name='rentPrice' class='price-input' value='" + esc(formatThousands(p.rentPrice || 0)) + "' /></div>" +
-        "<div class='field'><label>Pemilik</label><select name='ownerId'>" + ownerOpts + '</select></div>' +
-        "<div class='field'><label>Spesifikasi</label><textarea name='specs' rows='2'>" + esc(p.specs || '') + '</textarea></div>' +
-        "<button type='submit' class='btn-primary' style='width:100%;'>Simpan Properti</button>" +
-      '</form>';
+    var schema = db.schemas.property || DEFAULT_SCHEMAS.property;
+    wrap.innerHTML = "<form id='propEditForm'>" +
+      schema.map(function (f, i) { return renderSchemaField(f, p, i); }).join('') +
+      "<button type='submit' class='btn-primary' style='width:100%;'>Simpan Properti</button></form>";
 
     var form = byId('propEditForm');
+    attachPriceFormat(form);
     if (form) {
-      form.querySelectorAll('.price-input').forEach(function (inp) {
-        inp.addEventListener('input', function () { this.value = formatThousands(this.value); });
-      });
       form.onsubmit = function (e) {
         e.preventDefault();
-        var fd = new FormData(form);
-        var updated = Object.assign({}, p, {
-          title: String(fd.get('title') || '').trim(),
-          type: String(fd.get('type') || 'Rumah'),
-          propertyStatus: String(fd.get('propertyStatus') || 'Jual'),
-          urgency: String(fd.get('urgency') || 'Harga Pasar'),
-          city: String(fd.get('city') || '').trim(),
-          district: String(fd.get('district') || '').trim(),
-          price: parsePrice(fd.get('price')),
-          rentPrice: parsePrice(fd.get('rentPrice')),
-          ownerId: String(fd.get('ownerId') || ''),
-          specs: String(fd.get('specs') || '').trim()
-        });
+        var updated = collectSchemaValues(schema, new FormData(form), p);
         if (existing) {
           var idx = db.properties.findIndex(function (x) { return String(x.id) === String(propId); });
           if (idx !== -1) db.properties[idx] = updated;
@@ -645,26 +692,17 @@
     if (!t || !wrap) return;
     t.textContent = existing ? 'Edit Pemilik - ' + o.name : 'Tambah Pemilik Baru';
 
-    wrap.innerHTML =
-      "<form id='ownerEditForm'>" +
-        "<div class='field'><label>Nama Pemilik</label><input name='name' required value='" + esc(o.name) + "' /></div>" +
-        "<div class='field'><label>No. WhatsApp</label><input name='phone' required value='" + esc(o.phone) + "' /></div>" +
-        "<div class='field'><label>Komisi (%)</label><input name='commission' type='number' step='0.1' value='" + esc(o.commission || 2.5) + "' /></div>" +
-        "<div class='field'><label>Catatan</label><textarea name='notes' rows='2'>" + esc(o.notes || '') + '</textarea></div>' +
-        "<button type='submit' class='btn-primary' style='width:100%;'>Simpan Pemilik</button>" +
-      '</form>';
+    var schema = db.schemas.owner || DEFAULT_SCHEMAS.owner;
+    wrap.innerHTML = "<form id='ownerEditForm'>" +
+      schema.map(function (f, i) { return renderSchemaField(f, o, i); }).join('') +
+      "<button type='submit' class='btn-primary' style='width:100%;'>Simpan Pemilik</button></form>";
 
     var form = byId('ownerEditForm');
+    attachPriceFormat(form);
     if (form) {
       form.onsubmit = function (e) {
         e.preventDefault();
-        var fd = new FormData(form);
-        var updated = Object.assign({}, o, {
-          name: String(fd.get('name') || '').trim(),
-          phone: String(fd.get('phone') || '').trim(),
-          commission: Number(fd.get('commission') || 0),
-          notes: String(fd.get('notes') || '').trim()
-        });
+        var updated = collectSchemaValues(schema, new FormData(form), o);
         if (existing) {
           var idx = db.owners.findIndex(function (x) { return String(x.id) === String(ownerId); });
           if (idx !== -1) db.owners[idx] = updated;
@@ -682,33 +720,25 @@
 
   function openDealModal(dealId) {
     var existing = dealId ? db.deals.find(function (x) { return String(x.id) === String(dealId); }) : null;
-    var d = existing || { id: 'd_' + Date.now(), title: '', value: 0, commissionPct: 2.5, stage: 'Prospek Baru' };
+    var d = existing || {
+      id: 'd_' + Date.now(), title: '', value: 0, commissionPct: 2.5,
+      stage: 'Prospek Baru', coBrokeMode: 'Solo Listing', coBrokePartner: '', notes: ''
+    };
     var t = byId('modalTitle'), wrap = byId('modalBodyWrap');
     if (!t || !wrap) return;
     t.textContent = existing ? 'Edit Transaksi - ' + d.title : 'Transaksi Baru';
 
-    wrap.innerHTML =
-      "<form id='dealEditForm'>" +
-        "<div class='field'><label>Nama Transaksi</label><input name='title' required value='" + esc(d.title) + "' /></div>" +
-        "<div class='field'><label>Nilai Deal (Rp)</label><input name='value' class='price-input' value='" + esc(formatThousands(d.value || 0)) + "' /></div>" +
-        "<div class='field'><label>Komisi (%)</label><input name='commissionPct' type='number' step='0.1' value='" + esc(d.commissionPct || 2.5) + "' /></div>" +
-        "<div class='field'><label>Tahap Pipeline</label><select name='stage'>" + optHtml(['Prospek Baru', 'Survei Lokasi', 'Negosiasi / NUP', 'Proses KPR / Akad', 'Closing'], d.stage || 'Prospek Baru') + '</select></div>' +
-        "<button type='submit' class='btn-primary' style='width:100%;'>Simpan Transaksi</button>" +
-      '</form>';
+    var schema = db.schemas.deal || DEFAULT_SCHEMAS.deal;
+    wrap.innerHTML = "<form id='dealEditForm'>" +
+      schema.map(function (f, i) { return renderSchemaField(f, d, i); }).join('') +
+      "<button type='submit' class='btn-primary' style='width:100%;'>Simpan Transaksi</button></form>";
 
     var form = byId('dealEditForm');
+    attachPriceFormat(form);
     if (form) {
-      var priceInp = form.querySelector('.price-input');
-      if (priceInp) priceInp.addEventListener('input', function () { this.value = formatThousands(this.value); });
       form.onsubmit = function (e) {
         e.preventDefault();
-        var fd = new FormData(form);
-        var updated = Object.assign({}, d, {
-          title: String(fd.get('title') || '').trim(),
-          value: parsePrice(fd.get('value')),
-          commissionPct: Number(fd.get('commissionPct') || 0),
-          stage: String(fd.get('stage') || 'Prospek Baru')
-        });
+        var updated = collectSchemaValues(schema, new FormData(form), d);
         if (existing) {
           var idx = db.deals.findIndex(function (x) { return String(x.id) === String(dealId); });
           if (idx !== -1) db.deals[idx] = updated;
@@ -719,6 +749,91 @@
         closeModalBox();
         saveDb();
         showToast('Transaksi "' + updated.title + '" tersimpan.');
+      };
+    }
+    openModalBox();
+  }
+
+  function openFieldModal(fieldKey) {
+    var schema = db.schemas[activeSettingsMenu] || [];
+    var existing = fieldKey ? schema.find(function (f) { return f.key === fieldKey; }) : null;
+    var f = existing || { key: '', label: '', type: 'text', options: [], required: false, system: false };
+    var t = byId('modalTitle'), wrap = byId('modalBodyWrap');
+    if (!t || !wrap) return;
+    t.textContent = existing ? 'Edit Field - ' + f.label : 'Tambah Field Baru';
+
+    wrap.innerHTML =
+      "<form id='fieldEditForm'>" +
+        "<div class='field'><label>Label Field</label><input name='label' required value='" + esc(f.label) + "' /></div>" +
+        "<div class='field'><label>Tipe Input</label><select name='type'" + (f.system ? ' disabled' : '') + '>' +
+          optHtml(['text', 'number', 'price', 'date', 'select', 'textarea'], f.type || 'text') +
+        '</select></div>' +
+        "<div class='field'><label>Opsi Dropdown (pisahkan dengan koma, untuk tipe select)</label><input name='options' value='" + esc((f.options || []).join(', ')) + "' /></div>' +
+        "<div class='field'><label><input type='checkbox' name='required'" + (f.required ? ' checked' : '') + " /> Wajib diisi</label></div>" +
+        "<button type='submit' class='btn-primary' style='width:100%;'>Simpan Field</button>" +
+      '</form>';
+
+    var form = byId('fieldEditForm');
+    if (form) {
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        var fd = new FormData(form);
+        var label = String(fd.get('label') || '').trim();
+        var type = existing && existing.system ? existing.type : String(fd.get('type') || 'text');
+        var opts = String(fd.get('options') || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+        var req = fd.get('required') === 'on';
+        if (existing) {
+          existing.label = label;
+          existing.type = type;
+          existing.options = opts;
+          existing.required = req;
+        } else {
+          schema.push({ key: slugKey(label), label: label, type: type, options: opts, required: req, system: false });
+        }
+        closeModalBox();
+        saveDb();
+        showToast('Field "' + label + '" tersimpan.');
+      };
+    }
+    openModalBox();
+  }
+
+  function openCoAgentModal(agentId) {
+    var existing = agentId ? db.coAgents.find(function (c) { return String(c.id) === String(agentId); }) : null;
+    var c = existing || { id: 'co_' + Date.now(), name: '', phone: '', area: '', notes: '' };
+    var t = byId('modalTitle'), wrap = byId('modalBodyWrap');
+    if (!t || !wrap) return;
+    t.textContent = existing ? 'Edit Agent Rekanan' : 'Tambah Agent Rekanan';
+
+    wrap.innerHTML =
+      "<form id='coAgentForm'>" +
+        "<div class='field'><label>Nama Agent / Kantor</label><input name='name' required value='" + esc(c.name) + "' /></div>" +
+        "<div class='field'><label>No. WhatsApp</label><input name='phone' required value='" + esc(c.phone) + "' /></div>" +
+        "<div class='field'><label>Area Spesialis</label><input name='area' value='" + esc(c.area || '') + "' /></div>" +
+        "<div class='field'><label>Catatan</label><textarea name='notes' rows='2'>" + esc(c.notes || '') + '</textarea></div>' +
+        "<button type='submit' class='btn-primary' style='width:100%;'>Simpan Agent</button>" +
+      '</form>';
+
+    var form = byId('coAgentForm');
+    if (form) {
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        var fd = new FormData(form);
+        var updated = Object.assign({}, c, {
+          name: String(fd.get('name') || '').trim(),
+          phone: String(fd.get('phone') || '').trim(),
+          area: String(fd.get('area') || '').trim(),
+          notes: String(fd.get('notes') || '').trim()
+        });
+        if (existing) {
+          var idx = db.coAgents.findIndex(function (x) { return String(x.id) === String(agentId); });
+          if (idx !== -1) db.coAgents[idx] = updated;
+        } else {
+          db.coAgents.unshift(updated);
+        }
+        closeModalBox();
+        saveDb();
+        showToast('Agent rekanan tersimpan.');
       };
     }
     openModalBox();
@@ -795,6 +910,31 @@
       else if (kind === 'property') openPropertyModal(null);
       else if (kind === 'owner') openOwnerModal(null);
       else if (kind === 'deal') openDealModal(null);
+      return;
+    }
+
+    var editFieldBtn = target.closest('[data-edit-field]');
+    if (editFieldBtn) { openFieldModal(editFieldBtn.getAttribute('data-edit-field')); return; }
+
+    var delFieldBtn = target.closest('[data-del-field]');
+    if (delFieldBtn) {
+      var fkey = delFieldBtn.getAttribute('data-del-field');
+      var schema = db.schemas[activeSettingsMenu] || [];
+      db.schemas[activeSettingsMenu] = schema.filter(function (f) { return f.key !== fkey || f.system; });
+      saveDb();
+      showToast('Field custom dihapus.');
+      return;
+    }
+
+    var editCoBtn = target.closest('[data-edit-coagent]');
+    if (editCoBtn) { openCoAgentModal(editCoBtn.getAttribute('data-edit-coagent')); return; }
+
+    var delCoBtn = target.closest('[data-del-coagent]');
+    if (delCoBtn) {
+      var cid = delCoBtn.getAttribute('data-del-coagent');
+      db.coAgents = db.coAgents.filter(function (c) { return String(c.id) !== String(cid); });
+      saveDb();
+      showToast('Agent rekanan dihapus.');
       return;
     }
 
@@ -912,6 +1052,23 @@
     }
   });
 
+  // Settings buttons
+  var addFieldBtn = byId('addFieldBtn');
+  if (addFieldBtn) addFieldBtn.addEventListener('click', function () { openFieldModal(null); });
+
+  var resetSchemaBtn = byId('resetSchemaBtn');
+  if (resetSchemaBtn) {
+    resetSchemaBtn.addEventListener('click', function () {
+      if (!confirm('Kembalikan field ' + activeSettingsMenu + ' ke default?')) return;
+      db.schemas[activeSettingsMenu] = JSON.parse(JSON.stringify(DEFAULT_SCHEMAS[activeSettingsMenu] || []));
+      saveDb();
+      showToast('Schema field direset.');
+    });
+  }
+
+  var addCoAgentBtn = byId('addCoAgentBtn');
+  if (addCoAgentBtn) addCoAgentBtn.addEventListener('click', function () { openCoAgentModal(null); });
+
   // Topbar actions
   var exportBtn = byId('exportBtn');
   if (exportBtn) {
@@ -968,7 +1125,7 @@
   var refreshMatchBtn = byId('refreshMatchBtn');
   if (refreshMatchBtn) refreshMatchBtn.addEventListener('click', renderMatchmakerTab);
 
-  ['fLeadFu', 'fLeadStatus', 'fLeadMatch', 'fLeadType', 'fLeadArea', 'fPropType', 'fPropStatus', 'fPropUrgency', 'fPropAvail', 'fPropMaxPrice'].forEach(function (id) {
+  ['fLeadFu', 'fLeadStatus', 'fLeadMatch', 'fLeadType', 'fLeadArea', 'fPropType', 'fPropStatus', 'fPropUrgency', 'fPropAvail', 'fPropMarket', 'fPropFurnish', 'fPropSource', 'fPropCity', 'fPropDistrict', 'fPropMaxPrice'].forEach(function (id) {
     var el = byId(id);
     if (el) el.addEventListener(el.tagName === 'INPUT' ? 'input' : 'change', render);
   });
