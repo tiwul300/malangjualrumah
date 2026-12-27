@@ -1477,6 +1477,7 @@
           var budgetText = Number(b.budget) > 0 ? rp(b.budget) : '-';
           var fuBadge = getFollowUpBadge(b);
           var bTypeLabel = getLeadTypeLabel(b);
+          var tpCount = Array.isArray(b.touchpoints) ? b.touchpoints.length : 0;
           var customCells = buyerCustom.map(function (cf) {
             var v = b[cf.key];
             return '<td>' + esc(v || v === 0 ? (cf.type === 'price' ? rp(v) : v) : '-') + '</td>';
@@ -1510,6 +1511,7 @@
             '</td>' +
             customCells +
             "<td><div class='act-group'>" +
+              "<button type='button' class='btn-sm' data-touchpoint-buyer='" + b.id + "'>Log Kontak" + (tpCount > 0 ? ' (' + tpCount + ')' : '') + "</button>" +
               "<button type='button' class='btn-sm btn-edit' data-done-fu='" + b.id + "'>Selesai FU</button>" +
               "<button type='button' class='btn-sm btn-match' data-match-buyer='" + b.id + "'>Cocokkan Unit</button>" +
               "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(b.phone, 'Halo ' + b.name) + "'>WA</a>" +
