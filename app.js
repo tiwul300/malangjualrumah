@@ -1288,6 +1288,7 @@
                 "<div style='font-size:11px;'>Porsi Saya (" + comm.share + '% sisa): <b>' + rp(comm.net) + '</b></div>' +
               '</div>' +
               (d.dealNotes ? "<div style='font-size:11px;color:#64748b;margin-top:5px;white-space:pre-line;'>" + esc(d.dealNotes) + '</div>' : '') +
+              renderDealChecklistHtml(d) +
               customHtml +
               "<div class='act-group' style='margin-top:8px;padding-top:6px;border-top:1px solid #f1f5f9;'>" +
                 "<button type='button' class='btn-sm btn-edit' data-edit-deal='" + d.id + "'>Edit</button>" +
@@ -2434,6 +2435,7 @@
             }
           }
 
+          if (type === 'deal') { payload.checklist = normalizeDealChecklist(payload); }
           if (type === 'deal' && payload.stage === 'Closing') {
             var prop = db.properties.find(function (p) { return p.id === payload.propertyId; });
             if (prop) prop.availability = 'Terjual / Tersewa';
@@ -2869,7 +2871,23 @@
         }
       });
 
-      ['mmMode', 'mmTargetSelect', 'mmMinScore', 'mmBuOnly', 'mmStrict'].forEach(function (id) {
+
+      document.addEventListener('change', function (e) {
+        var chk = e.target.closest('[data-deal-chk]');
+        if (!chk) return;
+        var did = chk.getAttribute('data-deal-chk');
+        var idx = Number(chk.getAttribute('data-chk-idx'));
+        var deal = db.deals.find(function (x) { return x.id === did; });
+        if (!deal || isNaN(idx)) return;
+        var items = normalizeDealChecklist(deal);
+        if (!items[idx]) return;
+        items[idx].done = !!chk.checked;
+        deal.checklist = items;
+        recordAuditLog('UPDATE_DEAL_CHECKLIST', 'deal', deal.id, (chk.checked ? 'Selesai' : 'Buka') + ': ' + items[idx].label + ' (' + (deal.title || '') + ')');
+        saveDb();
+      });
+
+            ['mmMode', 'mmTargetSelect', 'mmMinScore', 'mmBuOnly', 'mmStrict'].forEach(function (id) {
         var el = document.getElementById(id);
         if (!el) return;
         el.addEventListener('change', function () {
@@ -3301,6 +3319,50 @@
         }).catch(function () {});
       }
 
+
+
+      var DEFAULT_DEAL_CHECKLIST = [
+        'Cek kelengkapan sertifikat & PBB',
+        'BI Checking / Pra-appraisal KPR',
+        'Pembayaran Tanda Jadi / NUP',
+        'PPJB / AJB & proses Notaris/PPAT',
+        'Akad / Pelunasan & serah terima kunci',
+        'Invoice & pelunasan komisi'
+      ];
+
+      function normalizeDealChecklist(deal) {
+        if (!deal) return [];
+        var map = {};
+        if (Array.isArray(deal.checklist)) {
+          deal.checklist.forEach(function (it) {
+            if (it && it.label) map[it.label] = !!it.done;
+          });
+        }
+        return DEFAULT_DEAL_CHECKLIST.map(function (lbl) {
+          return { label: lbl, done: !!map[lbl] };
+        });
+      }
+
+      function renderDealChecklistHtml(deal) {
+        var items = normalizeDealChecklist(deal);
+        var doneCount = items.filter(function (x) { return x.done; }).length;
+        var pct = Math.round((doneCount / items.length) * 100);
+        return "<div class='deal-checklist' style='margin-top:8px;padding:7px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;'>" +
+          "<div style='display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:#334155;margin-bottom:5px;'>" +
+            '<span>Checklist Akad/Closing</span>' +
+            "<span style='color:" + (pct === 100 ? '#059669' : '#475569') + ";'>" + doneCount + '/' + items.length + ' (' + pct + '%)</span>' +
+          '</div>' +
+          "<div style='height:4px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:6px;'>" +
+            "<div style='height:100%;width:" + pct + "%;background:" + (pct === 100 ? '#059669' : '#0284c7') + ";'></div>" +
+          '</div>' +
+          items.map(function (it, idx) {
+            return "<label style='display:flex;align-items:center;gap:6px;font-size:11px;color:" + (it.done ? '#065f46' : '#334155') + ";cursor:pointer;margin-bottom:3px;'>" +
+              "<input type='checkbox' data-deal-chk='" + esc(deal.id) + "' data-chk-idx='" + idx + "'" + (it.done ? ' checked' : '') + " style='margin:0;cursor:pointer;' />" +
+              "<span style='" + (it.done ? 'text-decoration:line-through;opacity:0.85;' : '') + "'>" + esc(it.label) + '</span>' +
+            '</label>';
+          }).join('') +
+        '</div>';
+      }
 
       function archiveAndClearDeals() {
         var dealCount = Array.isArray(db.deals) ? db.deals.length : 0;
