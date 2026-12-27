@@ -1162,6 +1162,7 @@
           "<div class='card'><div style='font-size:12px;color:#64748b;'>Proyeksi Komisi Bersih</div><div style='font-size:18px;font-weight:700;color:#059669;margin-top:4px;'>" + rp(projCommSum) + '</div></div>' +
           "<div class='card'><div style='font-size:12px;color:#64748b;'>Komisi Closing (" + closedDeals.length + " Deal)</div><div style='font-size:18px;font-weight:700;color:#1d4ed8;margin-top:4px;'>" + rp(realizedCommSum) + '</div></div>' +
           "<div class='card'><div style='font-size:12px;color:#64748b;'>Inventaris &amp; Leads</div><div style='font-size:18px;font-weight:700;margin-top:4px;'>" + db.properties.length + ' Unit / ' + db.buyers.length + ' Leads</div></div>';
+        var attrBox = document.getElementById('sourceAttrBox'); if (!attrBox) { attrBox = document.createElement('div'); attrBox.id = 'sourceAttrBox'; var kpiEl = document.getElementById('kpiBox'); if (kpiEl && kpiEl.parentNode) kpiEl.parentNode.insertBefore(attrBox, kpiEl.nextSibling); } if (attrBox) attrBox.innerHTML = renderSourceAttributionHtml();
         });
 
         safeSection('Follow Up', function () {
@@ -1188,6 +1189,7 @@
             (b.nextTask ? "<div style='font-size:12px;color:#0f172a;font-weight:600;margin-top:2px;'>Task: " + esc(b.nextTask) + '</div>' : '') +
             "<div style='font-size:11px;color:#64748b;'>Jadwal: " + esc(b.followUpDate) + ' &bull; ' + esc(b.propertyType || '') + '</div></div>' +
             "<div class='act-group'>" +
+              "<button type='button' class='btn-sm' data-touchpoint-buyer='" + b.id + "'>Log Kontak</button>" +
               "<button type='button' class='btn-sm btn-edit' data-done-fu='" + b.id + "'>Selesai FU</button>" +
               "<a class='btn-wa' target='_blank' rel='noopener' href='" + waUrl(b.phone, msg) + "'>WA</a>" +
             '</div></div>';
@@ -2754,6 +2756,8 @@
           return;
         }
 
+        var tpBtn = target.closest('[data-touchpoint-buyer]');
+        if (tpBtn) { openTouchpointModal(tpBtn.getAttribute('data-touchpoint-buyer')); return; }
         var doneFuBtn = target.closest('[data-done-fu]');
         if (doneFuBtn) { openDoneFuModal(doneFuBtn.getAttribute('data-done-fu')); return; }
 
@@ -3321,6 +3325,136 @@
 
 
 
+
+      function openTouchpointModal(buyerId) {
+        var b = db.buyers.find(function (x) { return x.id === buyerId; });
+        if (!b) return;
+        if (!Array.isArray(b.touchpoints)) b.touchpoints = [];
+        var bg = document.getElementById('modalBg');
+        var t = document.getElementById('modalTitle');
+        var wrap = document.getElementById('modalBodyWrap');
+        t.textContent = 'Riwayat Interaksi (Touchpoint) - ' + b.name;
+
+        function renderTpList() {
+          if (!b.touchpoints.length) {
+            return "<div style='color:#64748b;font-size:12px;padding:8px 0;'>Belum ada catatan interaksi untuk leads ini.</div>";
+          }
+          return b.touchpoints.map(function (tp) {
+            return "<div style='padding:8px 10px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:6px;background:#fff;'>" +
+              "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#475569;'>" +
+                "<span><b>" + esc(tp.channel || 'WA') + "</b> &bull; " + esc(tp.date || '-') + "</span>" +
+                "<span class='tag tag-blue' style='margin:0;'>" + esc(tp.outcome || 'Tercatat') + "</span>" +
+              "</div>" +
+              "<div style='font-size:12px;color:#0f172a;margin-top:4px;white-space:pre-line;'>" + esc(tp.notes || '') + "</div>" +
+            "</div>";
+          }).join('');
+        }
+
+        wrap.innerHTML =
+          "<form id='tpForm' style='margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid #e2e8f0;'>" +
+            "<div class='row3'>" +
+              "<div class='field'><label>Tanggal</label><input name='date' type='date' required value='" + esc(TODAY_STR) + "' /></div>" +
+              "<div class='field'><label>Kanal</label><select name='channel'>" +
+                opts(['WhatsApp', 'Telepon', 'Survei Lokasi', 'Video Call / Zoom', 'Email', 'Portal / DM'], 'WhatsApp') +
+              "</select></div>" +
+              "<div class='field'><label>Hasil / Respon</label><select name='outcome'>" +
+                opts(['Menunggu Respon', 'Tertarik / Minta Info', 'Jadwal Survei', 'Negosiasi Harga', 'No Respon', 'Revisi Kriteria'], 'Tertarik / Minta Info') +
+              "</select></div>" +
+            "</div>" +
+            "<div class='field'><label>Ringkasan Interaksi</label>" +
+              "<textarea name='notes' rows='2' required placeholder='Contoh: Kirim brosur unit Ijen, buyer minta info cicilan KPR 15 thn.'></textarea></div>" +
+            "<label style='display:flex;align-items:center;gap:6px;font-size:12px;color:#334155;margin-bottom:8px;cursor:pointer;'>" +
+              "<input type='checkbox' name='updateLastFu' checked /> Perbarui tanggal Terakhir FU otomatis ke tanggal interaksi ini" +
+            "</label>" +
+            "<button type='submit' class='btn-primary' style='width:100%;'>+ Simpan Catatan Interaksi</button>" +
+          "</form>" +
+          "<div style='font-size:12px;font-weight:700;color:#0f172a;margin-bottom:6px;'>Riwayat (" + b.touchpoints.length + ")</div>" +
+          "<div id='tpHistoryList' style='max-height:260px;overflow-y:auto;'>" + renderTpList() + "</div>";
+
+        var tpForm = document.getElementById('tpForm');
+        tpForm.onsubmit = function (e) {
+          e.preventDefault();
+          var dt = tpForm.querySelector("[name='date']").value || TODAY_STR;
+          var ch = tpForm.querySelector("[name='channel']").value;
+          var oc = tpForm.querySelector("[name='outcome']").value;
+          var nt = tpForm.querySelector("[name='notes']").value.trim();
+          var syncFu = tpForm.querySelector("[name='updateLastFu']").checked;
+          if (!nt) return;
+          var entry = {
+            id: 'tp_' + Date.now(),
+            date: dt,
+            channel: ch,
+            outcome: oc,
+            notes: nt
+          };
+          b.touchpoints.unshift(entry);
+          if (syncFu && (!b.lastFollowUpDate || dt >= b.lastFollowUpDate)) {
+            b.lastFollowUpDate = dt;
+          }
+          recordAuditLog('ADD_TOUCHPOINT', 'buyer', b.id, ch + ' (' + oc + ') untuk ' + b.name + ': ' + nt.slice(0, 60));
+          addActivity('Log ' + ch + ' (' + oc + ') untuk leads ' + b.name + '.');
+          saveDb();
+          openTouchpointModal(buyerId);
+        };
+
+        bg.classList.remove('hidden');
+      }
+
+
+      function renderSourceAttributionHtml() {
+        var sources = ['Instagram', 'Facebook', 'Rumah123', 'Pin Home', 'TikTok', 'Threads', 'FSBO'];
+        var buyerById = {};
+        (db.buyers || []).forEach(function (b) { buyerById[b.id] = b; });
+        var map = {};
+        function ensureSrc(k) {
+          var key = k || 'Lainnya';
+          if (!map[key]) map[key] = { source: key, leads: 0, activeDeals: 0, closingDeals: 0, netComm: 0 };
+          return map[key];
+        }
+        sources.forEach(ensureSrc);
+        (db.buyers || []).forEach(function (b) {
+          ensureSrc(b.leadSource).leads++;
+        });
+        (db.deals || []).forEach(function (d) {
+          var lead = buyerById[d.buyerId];
+          var row = ensureSrc(lead ? lead.leadSource : 'Lainnya');
+          var net = calcDealCommission(d).net;
+          if (d.stage === 'Closing') {
+            row.closingDeals++;
+            row.netComm += net;
+          } else {
+            row.activeDeals++;
+          }
+        });
+        var rows = Object.keys(map).map(function (k) { return map[k]; }).filter(function (r) {
+          return r.leads > 0 || r.activeDeals > 0 || r.closingDeals > 0;
+        }).sort(function (a, b) {
+          if (b.closingDeals !== a.closingDeals) return b.closingDeals - a.closingDeals;
+          if (b.netComm !== a.netComm) return b.netComm - a.netComm;
+          return b.leads - a.leads;
+        });
+        if (!rows.length) return '';
+        return "<div class='card' style='margin-top:14px;'>" +
+          "<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;'>" +
+            "<strong style='font-size:14px;'>Source-to-Closing (Performa Kanal Lead)</strong>" +
+            "<span style='font-size:11px;color:#64748b;'>Berbasis relasi Leads &rarr; Transaksi</span>" +
+          "</div>" +
+          "<div style='overflow-x:auto;'><table style='width:100%;border-collapse:collapse;font-size:12px;'>" +
+            "<thead><tr style='text-align:left;border-bottom:1px solid #e2e8f0;color:#64748b;'>" +
+              "<th style='padding:6px 8px;'>Kanal</th><th style='padding:6px 8px;'>Leads</th><th style='padding:6px 8px;'>Deal Aktif</th><th style='padding:6px 8px;'>Closing</th><th style='padding:6px 8px;'>Komisi Bersih Closing</th>" +
+            "</tr></thead><tbody>" +
+            rows.map(function (r) {
+              return "<tr style='border-bottom:1px solid #f1f5f9;'>" +
+                "<td style='padding:6px 8px;'><b>" + esc(r.source) + "</b></td>" +
+                "<td style='padding:6px 8px;'>" + r.leads + "</td>" +
+                "<td style='padding:6px 8px;'>" + r.activeDeals + "</td>" +
+                "<td style='padding:6px 8px;color:#059669;font-weight:700;'>" + r.closingDeals + "</td>" +
+                "<td style='padding:6px 8px;font-weight:700;'>" + rp(r.netComm) + "</td>" +
+              "</tr>";
+            }).join('') +
+          "</tbody></table></div></div>";
+      }
+
       var DEFAULT_DEAL_CHECKLIST = [
         'Cek kelengkapan sertifikat & PBB',
         'BI Checking / Pra-appraisal KPR',
@@ -3349,7 +3483,7 @@
         var pct = Math.round((doneCount / items.length) * 100);
         return "<div class='deal-checklist' style='margin-top:8px;padding:7px 8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;'>" +
           "<div style='display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;color:#334155;margin-bottom:5px;'>" +
-            '<span>Checklist Akad/Closing</span>' +
+            '<span style="margin-right:8px;">Checklist Akad/Closing</span>' +
             "<span style='color:" + (pct === 100 ? '#059669' : '#475569') + ";'>" + doneCount + '/' + items.length + ' (' + pct + '%)</span>' +
           '</div>' +
           "<div style='height:4px;background:#e2e8f0;border-radius:999px;overflow:hidden;margin-bottom:6px;'>" +
