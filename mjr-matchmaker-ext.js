@@ -63,14 +63,12 @@
         return { pct: pct, missing: missing, freshnessText: freshnessText, freshnessTone: freshnessTone };
       }
 
-      var _origRenderMatchmakerTab = renderMatchmakerTab;
-      renderMatchmakerTab = function (rebuildOptions) {
-        _origRenderMatchmakerTab(rebuildOptions);
-
+      function decorateMatchmakerCards() {
         var modeSel = document.getElementById('mmMode');
         var targetSel = document.getElementById('mmTargetSelect');
         var resBox = document.getElementById('mmResultsBox');
         if (!modeSel || !targetSel || !resBox || modeSel.value !== 'buyer_to_prop') return;
+        if (typeof db === 'undefined' || !Array.isArray(db.buyers) || !Array.isArray(db.properties)) return;
 
         var b = db.buyers.find(function (x) { return x.id === targetSel.value; }) || db.buyers[0];
         if (!b) return;
@@ -88,10 +86,12 @@
           var pId = dealBtn.getAttribute('data-quick-deal-prop');
           var p = db.properties.find(function (x) { return x.id === pId; });
           if (!p) return;
-          var ps = getNormalizedPropSpecs(p);
-          var modePrice = getPropPriceForMode(p, targetMode);
-          var isLandOnly = (normalizeTypeLabel(p.type, [p.type, p.title, p.specs].join(' ')) === 'Tanah');
-          var areaBase = isLandOnly ? ps.landArea : (ps.buildingArea > 0 ? ps.buildingArea : ps.landArea);
+          var ps = typeof getNormalizedPropSpecs === 'function' ? getNormalizedPropSpecs(p) : (p.specsObj || {});
+          var modePrice = typeof getPropPriceForMode === 'function' ? getPropPriceForMode(p, targetMode) : Number(p.price || 0);
+          var isLandOnly = typeof normalizeTypeLabel === 'function'
+            ? (normalizeTypeLabel(p.type, [p.type, p.title, p.specs].join(' ')) === 'Tanah')
+            : (String(p.type || '').toLowerCase() === 'tanah');
+          var areaBase = isLandOnly ? Number(ps.landArea || 0) : (Number(ps.buildingArea || 0) > 0 ? Number(ps.buildingArea || 0) : Number(ps.landArea || 0));
           var ppm = (modePrice > 0 && areaBase > 0) ? Math.round(modePrice / areaBase) : 0;
           if (ppm > 0 && ppm < minPpm) minPpm = ppm;
           cardData.push({
@@ -101,7 +101,7 @@
             modePrice: modePrice,
             isLandOnly: isLandOnly,
             ppm: ppm,
-            areaLabel: isLandOnly ? 'LT' : (ps.buildingArea > 0 ? 'LB' : 'LT')
+            areaLabel: isLandOnly ? 'LT' : (Number(ps.buildingArea || 0) > 0 ? 'LB' : 'LT')
           });
         });
 
@@ -151,7 +151,26 @@
           if (actGroup) item.card.insertBefore(ext, actGroup);
           else item.card.appendChild(ext);
         });
-      };
+      }
+
+      if (typeof renderMatchmakerTab === 'function') {
+        var _origRenderMatchmakerTab = renderMatchmakerTab;
+        renderMatchmakerTab = function (rebuildOptions) {
+          _origRenderMatchmakerTab(rebuildOptions);
+          decorateMatchmakerCards();
+        };
+      }
+
+      var mmBoxObserverTarget = document.getElementById('mmResultsBox');
+      if (mmBoxObserverTarget && typeof MutationObserver !== 'undefined') {
+        var mjrDecorateTimer = null;
+        new MutationObserver(function () {
+          clearTimeout(mjrDecorateTimer);
+          mjrDecorateTimer = setTimeout(decorateMatchmakerCards, 60);
+        }).observe(mmBoxObserverTarget, { childList: true, subtree: true });
+      }
+
+      setTimeout(decorateMatchmakerCards, 200);
 
       var mmRefreshBtn = document.getElementById('refreshMatchBtn');
       if (mmRefreshBtn && !mmRefreshBtn.dataset.mjrFeedbackBound) {
