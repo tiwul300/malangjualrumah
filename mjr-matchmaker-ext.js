@@ -164,9 +164,9 @@
       if (b && Number(b.budget || 0) > 0 && targetPrice > 0) {
         var diff = targetPrice - Number(b.budget);
         var diffLabel = diff <= 0
-          ? "<span style='color:#059669;font-weight:700;'>Hemat " + formatShortRp(Math.abs(diff)) + '</span>'
-          : "<span style='color:#d97706;font-weight:700;'>+" + formatShortRp(diff) + ' di atas budget</span>';
-        finHtml += '<div>Selisih vs Budget: ' + diffLabel + '</div>';
+  ? "<span style='color:#059669;font-weight:700;'>Hemat " + formatShortRp(Math.abs(diff)).replace(/^[+-]\s*/, '') + '</span>'
+  : "<span style='color:#d97706;font-weight:700;'>" + formatShortRp(diff) + ' di atas budget</span>';
+        finHtml += '<div> Selisih vs Budget: ' + diffLabel + '</div>';
       }
 
       var ext = document.createElement('div');
