@@ -782,23 +782,29 @@
         if (/Kota\s+Malang/i.test(spacedText)) kota = 'Kota Malang';
         else if (/Kabupaten\s+Malang|Kab\.?\s*Malang/i.test(spacedText)) kota = 'Kab. Malang';
         else if (/Kota\s+Batu/i.test(spacedText)) kota = 'Kota Batu';
+        else if (/Kabupaten\s+Lumajang|Kab\.?\s*Lumajang|\bLumajang\b/i.test(spacedText)) kota = 'Kab. Lumajang';
+        else {
+          const mKab = spacedText.match(/(?:Kabupaten|Kab\.?)\s+([A-Z][a-zA-Z\s]{2,25}?)(?=,|\s+Jawa|\s+LT|\s+LB|$)/);
+          const mKota = spacedText.match(/Kota\s+([A-Z][a-zA-Z\s]{2,25}?)(?=,|\s+Jawa|\s+LT|\s+LB|$)/);
+          if (mKab && mKab[1]) kota = 'Kab. ' + mKab[1].trim();
+          else if (mKota && mKota[1]) kota = 'Kota ' + mKota[1].trim();
+        }
 
         let kec = '';
         for (const k of KNOWN_KECAMATAN) {
-          const re = new RegExp(`\b${k}\b`, 'i');
+          const re = new RegExp(`\\b${k}\\b`, 'i');
           if (re.test(spacedText)) {
             kec = k;
             break;
           }
         }
         // Handle nama daerah yang tidak masuk kecamatan (mis. Gadang -> Sukun/Kedungkandang)
-        if (!kec && /Gadang/i.test(spacedText)) kec = 'Gadang';
+        if (!kec && /\bGadang\b/i.test(spacedText)) kec = 'Gadang';
         if (kec && kota) return `${kec}, ${kota}`;
         if (kec) return kec;
         if (kota) return kota;
         return '-';
       }
-
       function extractPropertiesFromDom() {
         const gridBox = document.getElementById('propBox');
         if (!gridBox) return [];
