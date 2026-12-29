@@ -107,4 +107,18 @@
     filterKanbanCards();
     watchModalLeaseFields();
   }, 500);
+  function fixTableTitleClip() {
+    var box = document.getElementById('propBox');
+    if (!box) return;
+    box.querySelectorAll('table th, table td, table td *').forEach(function (el) {
+      var st = window.getComputedStyle(el);
+      if (st.textOverflow === 'ellipsis' || st.overflow === 'hidden' || st.whiteSpace === 'nowrap') {
+        el.style.setProperty('overflow', 'visible', 'important');
+        el.style.setProperty('text-overflow', 'clip', 'important');
+        el.style.setProperty('white-space', 'normal', 'important');
+        el.style.setProperty('max-width', 'none', 'important');
+      }
+    });
+  }
+  var prevTick = setInterval(fixTableTitleClip, 800);
 })();
