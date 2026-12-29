@@ -749,28 +749,33 @@
           .trim();
       }
 
-      function extractTitleFromCard(card, spacedText) {
-        // Prioritas 1: tag heading khusus judul
-        const h = card.querySelector('h3, h4, .title, .prop-title');
-        if (h) {
-          const t = (h.textContent || '').replace(/\s+/g, ' ').trim();
-          if (t.length > 3) return t;
-        }
-        // Prioritas 2: teks mulai dari "Rumah / Gudang / Ruko / Tanah / Apartemen / Hotel" di dalam kalimat judul
-        const titlePattern = spacedText.match(/(?:Tersedia|Terjual\s*\/\s*Tersewa)\s+([A-Z][^,]{6,95}?)(?=\s+(?:Dau|Batu|Pakis|Gadang|Blimbing|Klojen|Lowokwaru|Sukun|Kedungkandang|Singosari|Lawang|Kepanjen|Karangploso|Wagir|Tumpang|Jabung|Kota|Kabupaten|Kab\.|SHM|SHGB|On Hand|LT\s))/i);
-        if (titlePattern && titlePattern[1]) {
-          return titlePattern[1].trim();
-        }
-        // Prioritas 3: elemen <strong> atau <b> yang bukan harga/badge
-        const strongs = Array.from(card.querySelectorAll('strong, b'));
-        for (const el of strongs) {
-          const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
-          if (t.length > 6 && !/^Rp/i.test(t) && !/^(Primary|Secondary|Tersedia|Terjual|BU|SHM|On Hand)/i.test(t)) {
-            return t;
-          }
-        }
-        return spacedText.slice(0, 68);
-      }
+   function extractTitleFromCard(card, spacedText) {
+  // Prioritas 1: tag heading khusus judul
+  const h = card.querySelector('h3, h4, .title, .prop-title');
+  if (h) {
+    const t = (h.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t.length > 3) return t;
+  }
+
+  // Prioritas 2: ambil sampai batas spesifikasi/legalitas saja (lokasi tetap ikut!)
+  const titlePattern = spacedText.match(
+    /(?:Tersedia|Terjual\s*\/\s*Tersewa)\s+([A-Z][^]{6,140}?)(?=\s+(?:SHM|SHGB|HGB|AJB|PPJB|On Hand|LT\s|LB\s|Rp\s|Co-?Broke|Listing Sendiri|\/thn|\/tahun))/i
+  );
+  if (titlePattern && titlePattern[1]) {
+    return titlePattern[1].replace(/\s+/g, ' ').trim();
+  }
+
+  // Prioritas 3: elemen <strong> atau <b> yang bukan harga/badge
+  const strongs = Array.from(card.querySelectorAll('strong, b'));
+  for (const el of strongs) {
+    const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t.length > 6 && !/^Rp/i.test(t) && !/^(Primary|Secondary|Tersedia|Terjual|BU|SHM|On Hand)/i.test(t)) {
+      return t;
+    }
+  }
+
+  return (spacedText || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
 
       function extractAreaFromText(spacedText) {
         let kota = '';
