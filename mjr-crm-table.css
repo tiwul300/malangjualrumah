@@ -134,3 +134,12 @@
 .mjr-drawer.open {
   transform: translateX(0);
 }
+#propBox th:first-child,
+#propBox td:first-child,
+.mjr-table th:first-child,
+.mjr-table td:first-child {
+  min-width: 280px;
+  max-width: 460px;
+  white-space: normal;
+  word-break: break-word;
+}
